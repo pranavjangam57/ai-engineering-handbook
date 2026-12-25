@@ -17,7 +17,7 @@ from src.rag import RAGPipeline
 from tests.fake_llm import make_server
 
 SETTINGS = [
-    "API_KEY", "CORS_ORIGINS", "LLM_MODEL", "EMBEDDING_MODEL", "COLLECTION_NAME",
+    "API_KEY", "CORS_ORIGINS", "LLM_MODEL", "EMBEDDING_MODEL", "RERANKER_MODEL", "COLLECTION_NAME",
     "CHUNK_SIZE", "CHUNK_OVERLAP", "TOP_K_RETRIEVAL", "TOP_K_RERANK",
 ]
 

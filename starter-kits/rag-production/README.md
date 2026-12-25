@@ -137,7 +137,7 @@ All configuration is via environment variables in `.env`:
 
 ## Project Structure
 
-```
+```text
 rag-production/
 ├── README.md
 ├── main.py              ← FastAPI app + all endpoints

@@ -15,6 +15,7 @@ GUIDES = KIT.parent.parent / "docs"
 API = "http://localhost:8000"
 
 # Question, and the guide that answers it. None: no guide does, so the API must say so.
+# evaluate.py measures how good the search is. This only checks that it works through the API.
 QUESTIONS = [
     ("How should I split documents into chunks for retrieval?", "rag/system-design.md"),
     ("What is indirect prompt injection?", "security/prompt-injection.md"),
@@ -53,6 +54,7 @@ ingest, query = re.findall(r"^curl (?:.*\\\n)+.*$", readme, re.M)
 check("README: ingest", run(ingest).get("chunks_ingested") == 1)
 answer = run(query)
 check("README: query", "30 days" in answer.get("answer", ""), answer)
+print("      score:", [s["score"] for s in answer["sources"]])
 documented = json.loads(re.search(r'^\{\n  "answer".*?^\}$', readme, re.M | re.S).group())
 check("README: response has the documented fields", documented.keys() == answer.keys(), answer.keys())
 
@@ -65,8 +67,7 @@ for guide in sorted({g for _, g in QUESTIONS if g}):
 for question, guide in QUESTIONS:
     result = post("/query", {"question": question})
     found = [(s["source"], s["score"]) for s in result["sources"]]
-    check(f"{question} -> {found[:1] or 'not answered'}",
-          (found[0][0] == guide) if guide and found else not (guide or found), found)
+    check(f"{question} -> {guide or 'not answered'}", guide in [source for source, _ in found] if guide else not found, found)
 
 # 3. The container
 exec_api = "docker compose exec -T api"

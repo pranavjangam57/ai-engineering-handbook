@@ -40,10 +40,43 @@ jobs:
           sed -i 's/^ANTHROPIC_API_KEY=$/ANTHROPIC_API_KEY=not-a-real-key/' .env
       - run: docker compose up --build --wait --wait-timeout 300
       - run: python3 tests/e2e.py
+      - name: Does the search find the right text in this handbook's guides?
+        run: >
+          docker compose run --rm -v "$GITHUB_WORKSPACE/docs:/docs:ro" -v "$PWD/tests/questions.jsonl:/questions.jsonl:ro"
+          api python evaluate.py /docs /questions.jsonl
       - name: Memory, image size and scores below the threshold
+        if: success() || failure()
         run: |
           docker stats --no-stream
           docker image ls
           docker compose logs api | grep "Not answered"
       - if: failure()
         run: docker compose logs
+
+  # The comparison in the README
+  compare-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        reranker:
+          - Xenova/ms-marco-MiniLM-L-12-v2
+          - jinaai/jina-reranker-v1-tiny-en
+          - jinaai/jina-reranker-v1-turbo-en
+          - BAAI/bge-reranker-base
+          - BAAI/bge-reranker-v2-m3-int8
+        embedding: [BAAI/bge-large-en-v1.5]
+        include:
+          - {reranker: Xenova/ms-marco-MiniLM-L-6-v2, embedding: BAAI/bge-small-en-v1.5}
+          - {reranker: Xenova/ms-marco-MiniLM-L-6-v2, embedding: BAAI/bge-base-en-v1.5}
+    env:
+      RERANKER_MODEL: ${{ matrix.reranker }}
+      EMBEDDING_MODEL: ${{ matrix.embedding }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python evaluate.py ../../docs tests/questions.jsonl

@@ -1,0 +1,67 @@
+{"question": "How should I split documents into chunks for retrieval?", "passages": ["Chunk size should match your expected query scope", "| Fixed-size | 256–512 tokens |"]}
+{"question": "My PDFs are scanned images. Which tool can read them?", "passages": ["OCR required for image-based PDFs"]}
+{"question": "Why does search miss text at the end of long chunks?", "passages": ["silently ignore the rest"]}
+{"question": "Can I switch to another embedding model later without re-indexing?", "passages": ["Never mix embedding models between ingestion and retrieval"]}
+{"question": "Should I use keyword search or vector search?", "passages": ["Dense alone misses keyword matches"]}
+{"question": "How big should chunks be if my users ask very specific questions?", "passages": ["If users ask narrow, specific questions"]}
+{"question": "How do I stop the model from answering when the search found nothing relevant?", "passages": ["Always set a relevance threshold"]}
+{"question": "What's a good way to parse HTML pages?", "passages": ["Strips boilerplate noise"]}
+{"question": "Why should ingestion and retrieval be separate systems?", "passages": ["They scale differently"]}
+{"question": "What is the difference between a chatbot and an agent?", "passages": ["A chatbot answers questions. An agent **takes actions**."]}
+{"question": "How do I keep an agent from calling the same tool forever?", "passages": ["Add iteration limit + loop detection"]}
+{"question": "Which agent pattern fits long tasks that should run predictably?", "passages": ["Long multi-step tasks where you want predictable execution"]}
+{"question": "Is it safe to evaluate math from the model with Python's eval?", "passages": ["Never pass model output to `eval()`"]}
+{"question": "How can an agent improve its own answer before the user sees it?", "passages": ["The agent evaluates its own output and iteratively improves it"]}
+{"question": "When should I use several agents instead of one?", "passages": ["Complex workflows that require diverse skill sets"]}
+{"question": "Why should every tool have a timeout?", "passages": ["A hanging tool call hangs your entire agent loop"]}
+{"question": "How do I make sure that an agent doesn't delete data on its own?", "passages": ["Require human confirmation for irreversible tools"]}
+{"question": "What is indirect prompt injection?", "passages": ["Instructions are hidden in content the LLM *reads*"]}
+{"question": "How did researchers get private data out of Slack AI?", "passages": ["A message in a public channel"]}
+{"question": "What is the lethal trifecta?", "passages": ["private data, text written by an attacker, and a way to send data out"]}
+{"question": "Can I block attacks with regular expressions?", "passages": ["Treat a match as a warning, not a verdict"]}
+{"question": "Is it OK to put an API key into the system prompt?", "passages": ["Never put keys, passwords or other customers' data in a system prompt"]}
+{"question": "Why is prompt injection harder to fix than SQL injection?", "passages": ["There is no compile-time check that separates", "Unlike SQL injection, there is no fully reliable fix"]}
+{"question": "How do I know whether my injection tests are any good?", "passages": ["If nothing fails then, the suite isn't testing your app"]}
+{"question": "Can a guard model be tricked too?", "passages": ["The guard is a model too, so an attack can fool it as well"]}
+{"question": "How many test examples do I need to compare two prompts?", "passages": ["100 examples can't tell an 80% prompt from an 85% one"]}
+{"question": "Where do I get examples for my test set?", "passages": ["**Start with production logs.**", "| Real production logs |"]}
+{"question": "How do I check that an LLM judge agrees with people?", "passages": ["Pearson r > 0.8"]}
+{"question": "How do I use an LLM as a judge to score answers?", "passages": ["Use a model to evaluate outputs that don't have a single correct answer", "### The Judge Prompt Template"]}
+{"question": "When do I need people to rate the answers?", "passages": ["Real humans rate outputs. Use sparingly"]}
+{"question": "Which metric shows whether an answer comes from the retrieved text?", "passages": ["Does the answer come from the context?"]}
+{"question": "When is an exact check better than a model as a judge?", "passages": ["Any time you have a ground-truth answer"]}
+{"question": "What goes wrong if I never update my test set?", "passages": ["Eval suite drifts from production reality"]}
+{"question": "When does OpenAI turn off GPT-4o?", "passages": ["GPT-4o and GPT-4o mini shut down on January 14, 2027"]}
+{"question": "How much GPU memory does a 70B model need?", "passages": ["| 70B | 168 GB | 84 GB | 42 GB |"]}
+{"question": "Is hosting my own model cheaper than an API?", "passages": ["Below that volume, an API is cheaper", "cost is rarely the reason to self-host"]}
+{"question": "Which kind of model should I use for sentiment analysis?", "passages": ["Three-class classification — use cheapest"]}
+{"question": "Why is my bill higher than the length of the answers suggests?", "passages": ["Count the thinking tokens"]}
+{"question": "What does Claude Opus 5.6 cost?", "passages": ["| 1 | Claude Opus 5.6 | `claude-opus-5-6` | $4.00 | $20.00 |"]}
+{"question": "Which model is the cheapest for simple tasks?", "passages": ["Route simple tasks to Tier 3", "| 3 | Claude Haiku 5.5 | `claude-haiku-5-5` |"]}
+{"question": "Can I use an open model in a commercial product?", "passages": ["Apache 2.0 and MIT allow commercial use"]}
+{"question": "How do I fine-tune a model with LoRA?", "passages": []}
+{"question": "Which vector database is the fastest?", "passages": []}
+{"question": "How do I run GPU nodes on Kubernetes?", "passages": []}
+{"question": "What is the context window of Llama 4?", "passages": []}
+{"question": "How do I stream tokens to a React frontend?", "passages": []}
+{"question": "What does Pinecone cost per month?", "passages": []}
+{"question": "How do I transcribe audio with Whisper?", "passages": []}
+{"question": "How do I deploy a model on SageMaker?", "passages": []}
+{"question": "What is a good recipe for banana bread?", "passages": []}
+{"question": "Who won the football world cup in 1998?", "passages": []}
+{"question": "How do I change a flat tire?", "passages": []}
+{"question": "What is the capital of Mongolia?", "passages": []}
+{"question": "How often should I water a cactus?", "passages": []}
+{"question": "What are the symptoms of the flu?", "passages": []}
+{"question": "How do I remove red wine from a carpet?", "passages": []}
+{"question": "When was the Eiffel Tower built?", "passages": []}
+{"question": "How long is the flight from Berlin to Tokyo?", "passages": []}
+{"question": "When is the best time to visit Iceland?", "passages": []}
+{"question": "How do I tie a bow tie?", "passages": []}
+{"question": "Who wrote Pride and Prejudice?", "passages": []}
+{"question": "How many calories are in an avocado?", "passages": []}
+{"question": "How do I ask for a raise?", "passages": []}
+{"question": "What is the offside rule?", "passages": []}
+{"question": "How do I train my dog to sit?", "passages": []}
+{"question": "How do I renew my passport?", "passages": []}
+{"question": "Why is the sky blue?", "passages": []}

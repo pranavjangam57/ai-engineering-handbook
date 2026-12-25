@@ -25,6 +25,7 @@ class RAGPipeline:
     def __init__(self, embedder=None, reranker=None, vector_db=None, llm=None):
         """The arguments replace the real components in tests."""
         self.embedding_model = os.getenv("EMBEDDING_MODEL", "BAAI/bge-large-en-v1.5")
+        self.reranker_model = os.getenv("RERANKER_MODEL", "Xenova/ms-marco-MiniLM-L-6-v2")
         self.llm_model = os.getenv("LLM_MODEL", "claude-opus-5-6")
         self.collection = os.getenv("COLLECTION_NAME", "documents")
         self.top_k_retrieval = int(os.getenv("TOP_K_RETRIEVAL", 20))
@@ -40,7 +41,7 @@ class RAGPipeline:
         self.tokenizer.no_truncation()
 
         log.info("Loading re-ranker...")
-        self.reranker = reranker or TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")
+        self.reranker = reranker or TextCrossEncoder(self.reranker_model)
 
         log.info("Connecting to Qdrant...")
         self.vector_db = vector_db or QdrantClient(
