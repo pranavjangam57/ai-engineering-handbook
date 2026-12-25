@@ -1,0 +1,44 @@
+name: Guides
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays. GitHub turns this off after 60 days without a commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs the code in the guides, and checks model names, prices and links inside the repo
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest tests
+        env:
+          # Old prices, and models that shut down soon, fail the weekly run and not your pull request
+          CHECK_AGE: ${{ github.event_name == 'schedule' && '1' || '' }}
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: npx --yes markdownlint-cli2@0.25.0 "**/*.md"
+
+  # Links to other sites. 403, 429 and 503 mean that a site blocks robots, not that the page is gone
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 5 --accept '200..=299,403,429,503' '**/*.md'

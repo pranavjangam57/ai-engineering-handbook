@@ -2,19 +2,20 @@
 
 > First off — **thank you**. This handbook exists because engineers like you took 20 minutes to share what they know.
 
-Every contribution, no matter how small, helps tens of thousands of engineers build better AI systems.
+Every contribution, no matter how small, helps other engineers build better AI systems.
 
 ---
 
 ## 📖 Table of Contents
 
 - [Code of Conduct](#-code-of-conduct)
-- [Ways to Contribute](#-ways-to-contribute)
+- [Ways to Contribute](#️-ways-to-contribute)
+- [Wanted Guides](#-wanted-guides)
 - [Before You Start](#-before-you-start)
 - [Content Standards](#-content-standards)
 - [Submitting a Pull Request](#-submitting-a-pull-request)
 - [Issue Guidelines](#-issue-guidelines)
-- [Style Guide](#-style-guide)
+- [Style Guide](#️-style-guide)
 - [Recognition](#-recognition)
 
 ---
@@ -28,7 +29,7 @@ This community operates on one principle: **be the senior engineer you wish you 
 - Welcome beginners — everyone was one once
 - No gatekeeping. No elitism. No condescension.
 
-Violations are handled swiftly. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Violations are handled swiftly.
 
 ---
 
@@ -41,10 +42,26 @@ You don't need to write a 3,000-word guide to make an impact. Here's what the co
 | Fix a typo or broken link | 2 min | 🟡 Medium | Edit directly on GitHub |
 | Update an outdated guide | 30 min | 🔴 High | Fork → edit → PR |
 | Add a curated resource | 15 min | 🟡 Medium | Fork → edit → PR |
-| Write a new guide | 2–4 hrs | 🔴 Very High | See guide template below |
-| Build a starter kit | 4–8 hrs | 🔴 Very High | See starter kit standards |
-| Translate a guide | 2–4 hrs | 🟠 High | See translation guide |
+| Write a new guide | 2–4 hrs | 🔴 Very High | See the list and the template below |
+| Build a starter kit | 4–8 hrs | 🔴 Very High | Open an issue first. Example: [the RAG kit](starter-kits/rag-production) |
+| Translate a guide | 2–4 hrs | 🟠 High | Open an issue first |
 | Report an error | 5 min | 🟡 Medium | Open an issue |
+
+---
+
+## 📬 Wanted Guides
+
+Pick one and [open an issue](https://github.com/pranavjangam57/ai-engineering-handbook/issues/new?template=new_topic.md) to claim it. Other topics are welcome too.
+
+- **Core LLM:** model routing · prompt architecture · reliable structured outputs · context window management · API errors, retries and fallbacks
+- **RAG:** chunking strategies · choosing an embedding model · vector database comparison · hybrid search · HyDE, FLARE, Self-RAG and Corrective RAG
+- **Agents:** tool design · memory · multi-agent orchestration · human in the loop
+- **Evals:** RAG evals · observability tools · regression tests for prompts
+- **Security:** the nine OWASP risks other than prompt injection
+- **Cost:** prompt caching · semantic caching · batch APIs
+- **Infrastructure:** LLM gateways · self-hosting with vLLM, Ollama or TGI · CI/CD for AI systems
+- **Fine-tuning:** when not to · LoRA and QLoRA · building a dataset
+- **Starter kits:** chat with memory · agent backend · eval pipeline
 
 ---
 
@@ -105,6 +122,16 @@ Every guide in this handbook must meet these standards. No exceptions.
 - **Walls of text** without code, diagrams, or structure
 - **Copied content** from other sources without attribution
 - **Untested code** — every snippet must be runnable
+- **Numbers without a source**, or without the script that measured them
+
+### 🧪 Test your guide
+
+[`tests/`](tests) runs the code in the guides against a stand-in for the Claude API, so you need no API key. It also checks links, and compares model names and prices with [`models.json`](docs/core-llm/models.json). Add a test for your code, then run:
+
+```bash
+pip install -r tests/requirements.txt
+pytest tests
+```
 
 ---
 
@@ -132,7 +159,7 @@ git checkout -b update/vector-db-comparison-2026
 
 ### 3. Follow the file naming convention
 
-```
+```text
 docs/
   [section]/
     [kebab-case-topic-name].md
@@ -145,7 +172,7 @@ docs/security/prompt-injection.md
 
 ### 4. PR title format
 
-```
+```text
 [type]: short description
 
 # Types:
@@ -173,10 +200,9 @@ Use the correct issue template:
 
 | Issue Type | Template | When to Use |
 |---|---|---|
-| 🐛 Bug / Error | `bug_report.md` | Incorrect information, broken code, dead links |
+| 🐛 Bug / Error | `bug_report.md` | Incorrect or outdated information, broken code, dead links |
 | ✍️ New Topic | `new_topic.md` | Proposing a guide that doesn't exist yet |
 | 🔗 Add Resource | `add_resource.md` | Suggesting a tool, paper, or course |
-| 💡 Enhancement | `enhancement.md` | Improving an existing guide |
 
 **Good issue titles:**
 - ✅ `[Bug] Code example in rag/chunking.md throws TypeError on Python 3.11`
@@ -205,8 +231,8 @@ client = Anthropic()
 
 # Use streaming for better UX on long responses
 with client.messages.stream(
-    model="claude-opus-4-6",
-    max_tokens=1024,
+    model="claude-opus-5-6",
+    max_tokens=16000,
     messages=[{"role": "user", "content": "Explain RAG in one paragraph"}]
 ) as stream:
     for text in stream.text_stream:
@@ -237,15 +263,6 @@ We believe contributors deserve credit.
 
 ### Automatic recognition
 - All merged PR authors are added to the **Contributors** section of the README automatically via [contrib.rocks](https://contrib.rocks)
-- Significant contributors are added to the **Hall of Fame** in [CONTRIBUTORS.md](CONTRIBUTORS.md)
-
-### Hall of Fame tiers
-
-| Tier | Threshold | Badge |
-|---|---|---|
-| 🥉 Contributor | 1 merged PR | `contributor` badge |
-| 🥈 Author | 3+ merged guides | `author` badge |
-| 🥇 Core Maintainer | Ongoing significant contributions | `maintainer` badge |
 
 ### Special recognition
 PRs that receive **50+ reactions** on the linked issue get a **⭐ Featured** tag in the relevant section.
@@ -254,9 +271,9 @@ PRs that receive **50+ reactions** on the linked issue get a **⭐ Featured** ta
 
 ## ❓ Questions?
 
-- **General questions:** [GitHub Discussions](https://github.com/yourusername/ai-engineering-handbook/discussions)
-- **Private concerns:** Open a blank issue titled `[Private] your subject`
-- **Maintainers:** Tagged as `@maintainers` in any issue or discussion
+- **General questions:** [GitHub Discussions](https://github.com/pranavjangam57/ai-engineering-handbook/discussions)
+- **Private concerns:** Issues are public, so leave out the details. Open one that only says you'd like to talk privately, and the maintainer will suggest a way
+- **How the repo is organized:** [STRUCTURE.md](STRUCTURE.md)
 
 ---
 
