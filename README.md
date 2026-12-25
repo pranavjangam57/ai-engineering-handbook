@@ -219,6 +219,7 @@ starter-kits/rag-production/
 ├── src/rag.py           ← Pipeline: embed → retrieve → rerank → generate
 ├── src/chunker.py       ← Token-based + markdown-aware chunking
 ├── src/models.py        ← Typed Pydantic request/response schemas
+├── evaluate.py          ← Does the search find the right text in your documents?
 ├── docker-compose.yml   ← One command: API + Qdrant vector DB
 ├── Dockerfile
 ├── requirements.txt     ← Exact versions
@@ -315,7 +316,7 @@ MIT — see [LICENSE](LICENSE). Share freely. Credit kindly. Build boldly.
 
 **If this saved you time, saved you money, or saved you from a 3am incident — ⭐ star this repo.**
 
-*It takes 2 seconds and helps thousands of engineers find it.*
+*It takes 2 seconds and helps other engineers find it.*
 
 [⭐ Star on GitHub](https://github.com/pranavjangam57/ai-engineering-handbook)
 
