@@ -350,7 +350,7 @@ if __name__ == "__main__":
 ## Further Reading
 
 - [Original RAG Paper — Lewis et al. (2020)](https://arxiv.org/abs/2005.11401) — The foundational paper that introduced RAG
-- [Advanced RAG Techniques — LlamaIndex Blog](https://www.llamaindex.ai/blog/advanced-rag-techniques) — Production patterns from the team that built LlamaIndex
+- [Building Performant RAG Applications for Production](https://developers.llamaindex.ai/python/framework/optimizing/production_rag/) — Production patterns from the team that built LlamaIndex
 - [RAGAS: RAG Evaluation Framework](https://docs.ragas.io) — How to measure if your RAG system is actually working
 - [Qdrant Documentation](https://qdrant.tech/documentation/) — Vector DB used in the code examples above
 - [BGE Embedding Models](https://huggingface.co/BAAI/bge-large-en-v1.5) — The embedding model used in the code above

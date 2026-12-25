@@ -467,7 +467,7 @@ Run it once **without** your defenses. If nothing fails then, the suite isn't te
 ## Further Reading
 
 - [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/) — The ten risks, with prevention advice for each
-- [Prompt Injection Attacks and Defenses (Simon Willison)](https://simonwillison.net/2023/Apr/14/prompt-injection/) — Best ongoing writing on this topic
+- [Prompt injection: What's the worst that can happen? (Simon Willison)](https://simonwillison.net/2023/Apr/14/worst-that-can-happen/) — What an attacker can do with your app, in examples
 - [Indirect Prompt Injection Attacks on LLMs](https://arxiv.org/abs/2302.12173) — Foundational research paper
 - [Mitigate jailbreaks and prompt injections](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) — Claude-specific defense guidance
 - [LLM Security (MITRE ATLAS)](https://atlas.mitre.org) — Attack taxonomy framework for AI systems

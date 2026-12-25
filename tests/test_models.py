@@ -111,5 +111,6 @@ def test_nothing_is_about_to_go_stale():
     assert TODAY - checked < timedelta(days=90), "Check the prices in models.json again, and update 'checked'"
     soon = [f"{m} on {known['shutdown']}" for m, known in MODELS.items()
             if known["shutdown"] and date.fromisoformat(known["shutdown"]) - TODAY < timedelta(days=60)
-            and not m.startswith("gpt-4o")]  # The guide warns about this one
-    assert not soon, f"Shutting down soon: {soon}"
+            # The guide warns about this one. Once it is gone, that warning is old news
+            and not (m.startswith("gpt-4o") and TODAY < date.fromisoformat(known["shutdown"]))]
+    assert not soon, f"Gone or shutting down soon, so update the guides and migration-lab/README.md: {soon}"
