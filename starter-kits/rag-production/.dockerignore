@@ -1,0 +1,6 @@
+# .env holds your API key: never copy it into an image
+.env
+.git
+__pycache__
+.venv
+tests

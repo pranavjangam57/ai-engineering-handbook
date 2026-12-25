@@ -1,0 +1,11 @@
+# For tests/e2e.py: the full stack, with a stand-in for the Claude API
+services:
+  api:
+    environment:
+      ANTHROPIC_BASE_URL: http://fake-llm:9000
+
+  fake-llm:
+    image: python:3.11-slim
+    command: python /fake_llm.py
+    volumes:
+      - ./tests/fake_llm.py:/fake_llm.py:ro
