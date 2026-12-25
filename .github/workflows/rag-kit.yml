@@ -53,19 +53,14 @@ jobs:
       - if: failure()
         run: docker compose logs
 
-  # The comparison in the README
+  # Raw scores, to choose the re-ranker and what RELEVANCE_THRESHOLD compares
   compare-models:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        reranker:
-          - Xenova/ms-marco-MiniLM-L-12-v2
-          - jinaai/jina-reranker-v1-tiny-en
-          - jinaai/jina-reranker-v1-turbo-en
-          - BAAI/bge-reranker-base
-          - BAAI/bge-reranker-v2-m3-int8
+        reranker: [Xenova/ms-marco-MiniLM-L-6-v2, Xenova/ms-marco-MiniLM-L-12-v2, BAAI/bge-reranker-base, jinaai/jina-reranker-v1-tiny-en]
         embedding: [BAAI/bge-large-en-v1.5]
         include:
           - {reranker: Xenova/ms-marco-MiniLM-L-6-v2, embedding: BAAI/bge-small-en-v1.5}
@@ -79,4 +74,24 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python evaluate.py ../../docs tests/questions.jsonl
+      - run: |
+          python - <<'END'
+          import json
+          from pathlib import Path
+          from qdrant_client import QdrantClient
+          from evaluate import evaluate, flat
+          from src.rag import RAGPipeline
+          questions = [json.loads(line) for line in open("tests/questions.jsonl")]
+          rag = RAGPipeline(vector_db=QdrantClient(":memory:"), llm="not used")
+          print(evaluate(rag, Path("../../docs"), questions)[0])
+          for q in questions:
+              found = rag.retrieve(q["question"])
+              print("RAW", json.dumps({
+                  "question": q["question"],
+                  "answerable": bool(q["passages"]),
+                  "similarity": [round(c["score"], 5) for c in found],
+                  "logit": [round(float(s), 4) for s in rag.reranker.rerank(q["question"], [c["text"] for c in found])],
+                  "hits": [i for i, c in enumerate(found) if any(flat(p) in flat(c["text"]) for p in q["passages"])],
+                  "chunks": [f"{c['source']}#{c['payload'].get('chunk_index')}" for c in found],
+              }))
+          END
