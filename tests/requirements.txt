@@ -1,0 +1,9 @@
+# Not pinned on purpose: readers install the newest versions, so the weekly run
+# has to find out when a release breaks a guide.
+anthropic>=2
+openai>=3
+pandas
+pytest
+qdrant-client>=1.10
+scikit-learn
+tqdm

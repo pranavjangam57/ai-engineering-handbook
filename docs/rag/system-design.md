@@ -21,7 +21,7 @@
 
 Before building, run this decision tree:
 
-```
+```text
 Should I use RAG?
 │
 ├── Does the LLM need access to private/proprietary data?
@@ -33,14 +33,16 @@ Should I use RAG?
 ├── Do users need source citations?
 │   └── YES → RAG
 │
-├── Is the knowledge base > 100k tokens?
-│   └── YES → RAG (fits context window limits)
+├── Is the knowledge base too big to send with every request?
+│   ├── YES → RAG
+│   └── NO  → Try sending all of it first, with prompt caching. Many models read 1M tokens,
+│             and there is no retrieval step that can miss the answer
 │
 ├── Is the data static, small, and domain-specific?
 │   └── MAYBE → Consider fine-tuning instead
 │
-└── Do you need real-time data (stock prices, live feeds)?
-    └── YES → RAG + streaming ingestion
+└── Do you need real-time data (stock prices, order status)?
+    └── YES → A tool call to the live API. An index is out of date the moment you build it
 ```
 
 ---
@@ -49,7 +51,7 @@ Should I use RAG?
 
 Every production RAG system has two distinct pipelines that run independently:
 
-```
+```text
 ╔══════════════════════════════════════════════════════════╗
 ║                   INGESTION PIPELINE                     ║
 ║              (runs offline / on schedule)                ║
@@ -82,7 +84,7 @@ Not all parsers are equal. Match the parser to the document type:
 | PDF (scanned) | `pytesseract`, `AWS Textract` | OCR required for image-based PDFs |
 | Word / DOCX | `python-docx`, `LlamaParse` | Preserves heading structure |
 | HTML / Web | `BeautifulSoup`, `Trafilatura` | Strips boilerplate noise |
-| Markdown | Native split on `\n\n` | Minimal processing needed |
+| Markdown | Split at headings | Keeps each section together with its title |
 | Excel / CSV | `pandas` | Tabular → row-level chunks |
 
 ### Stage 2: Chunking Strategy
@@ -102,25 +104,23 @@ Chunking is the single highest-leverage decision in RAG. Wrong chunk size → wr
 ### Stage 3: Embedding
 
 ```python
-# Choosing an embedding model
-# Rule of thumb: larger model = better quality, higher cost, more latency
-
+# More dimensions: more storage and slower search, and usually better results
 EMBEDDING_MODELS = {
-    # Best quality, higher cost
-    "openai/text-embedding-3-large": {"dims": 3072, "cost": "high"},
+    # API, pay per token
+    "openai/text-embedding-3-large": {"dims": 3072},
+    "openai/text-embedding-3-small": {"dims": 1536},
     
-    # Best quality/cost balance — recommended for most use cases
-    "openai/text-embedding-3-small": {"dims": 1536, "cost": "low"},
+    # Open weights, runs on your own CPU. The starter kit uses this one
+    "BAAI/bge-large-en-v1.5":        {"dims": 1024, "max_tokens": 512},
     
-    # Best open-source option — self-host for zero embedding cost
-    "BAAI/bge-large-en-v1.5":        {"dims": 1024, "cost": "free"},
-    
-    # Fastest, smallest — good for high-volume, cost-sensitive pipelines
-    "BAAI/bge-small-en-v1.5":        {"dims": 384,  "cost": "free"},
+    # The same family, but smaller and faster
+    "BAAI/bge-small-en-v1.5":        {"dims": 384,  "max_tokens": 512},
 }
 ```
 
-> ⚠️ **Critical:** Never mix embedding models between ingestion and retrieval. If you re-embed documents with a new model, you must re-embed your entire corpus.
+> ⚠️ **Check the model's token limit.** BGE models read 512 tokens and silently ignore the rest, so the end of a longer chunk can't be found by search. Count tokens with the embedding model's own tokenizer: "4 characters per token" is too rough for code, tables and other languages.
+
+> ⚠️ **Critical:** Never mix embedding models between ingestion and retrieval. A new model means embedding your entire corpus again, and finding a new relevance threshold.
 
 ---
 
@@ -134,11 +134,11 @@ Raw user queries are often poor search queries. Always preprocess:
 def process_query(raw_query: str, llm_client) -> str:
     """
     Rewrite the user's query into a better search query.
-    This alone can improve retrieval accuracy by 20-40%.
     """
     response = llm_client.messages.create(
-        model="claude-haiku-4-5-20251001",  # Use fast/cheap model for this
+        model="claude-haiku-5-5",  # Use fast/cheap model for this
         max_tokens=200,
+        thinking={"type": "disabled"},
         messages=[{
             "role": "user",
             "content": f"""Rewrite this query to be more specific and searchable.
@@ -147,8 +147,11 @@ def process_query(raw_query: str, llm_client) -> str:
             Original query: {raw_query}"""
         }]
     )
-    return response.content[0].text.strip()
+    rewritten = "".join(block.text for block in response.content if block.type == "text").strip()
+    return rewritten if response.stop_reason == "end_turn" and rewritten else raw_query
 ```
+
+Measure this step on your own queries before you keep it. It helps vague and conversational questions, but it can also replace the exact product code or error message that the user typed.
 
 ### Stage 2: Retrieval Strategy
 
@@ -210,28 +213,25 @@ Answer based only on the context above:"""
 The most common RAG failure: the model answers confidently with information *not in the retrieved context*. Always set a relevance threshold:
 
 ```python
-def is_context_relevant(query: str, chunks: list[dict], threshold: float = 0.7) -> bool:
-    """Return False if retrieved chunks aren't relevant enough to answer."""
-    if not chunks:
-        return False
-    top_score = chunks[0].get("score", 0)
-    return top_score >= threshold
+def is_context_relevant(chunks: list[dict], threshold: float) -> bool:
+    """Return False if no retrieved chunk is similar enough to the question."""
+    return max((chunk["score"] for chunk in chunks), default=0) >= threshold
 
-# In your main query function:
-chunks = retrieve(query)
-if not is_context_relevant(query, chunks):
-    return "I don't have reliable information to answer that question."
+def answer(query: str) -> str:
+    chunks = retrieve(query)
+    if not is_context_relevant(chunks, threshold=0.65):
+        return "I don't have reliable information to answer that question."
+    return generate(query, chunks)
 ```
 
 ---
 
 ## Production Code Example
 
-A complete, minimal production RAG system:
+A complete, minimal RAG system in one file. For something you can deploy, use the [RAG starter kit](../../starter-kits/rag-production): it adds an API, chunking, a real Qdrant server and tests.
 
 ```python
-# Full working example — tested with Python 3.11
-# Requirements: anthropic, qdrant-client, sentence-transformers
+# Requirements: anthropic>=2, qdrant-client>=1.10, sentence-transformers
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
@@ -271,13 +271,13 @@ class ProductionRAG:
     def retrieve(self, query: str, top_k: int = 20) -> list[dict]:
         """Dense retrieval — returns top_k candidates."""
         query_vector = self.embedder.encode(query).tolist()
-        results = self.vector_db.search(
+        results = self.vector_db.query_points(
             collection_name=self.collection,
-            query_vector=query_vector,
+            query=query_vector,
             limit=top_k,
             with_payload=True
         )
-        return [{"text": r.payload["text"], "score": r.score} for r in results]
+        return [{"text": r.payload["text"], "score": r.score} for r in results.points]
 
     def rerank(self, query: str, chunks: list[dict], top_k: int = 5) -> list[dict]:
         """Re-rank candidates with a cross-encoder for better precision."""
@@ -291,18 +291,23 @@ class ProductionRAG:
         context_str = "\n\n".join(
             [f"[Source {i+1}]\n{c['text']}" for i, c in enumerate(context)]
         )
-        response = self.llm.messages.create(
-            model="claude-opus-4-6",
-            max_tokens=1024,
+        response = self.llm.beta.messages.create(
+            model="claude-opus-5-6",
+            max_tokens=16000,  # The model's thinking counts too
             system="""Answer using ONLY the provided context. 
                       If the answer isn't in the context, say so clearly.
                       Cite sources as [Source N].""",
             messages=[{
                 "role": "user",
                 "content": f"Context:\n{context_str}\n\nQuestion: {query}"
-            }]
+            }],
+            # If a safety filter declines the request, retry once on another model
+            fallbacks="default",
+            betas=["server-side-fallback-2026-07-01"],
         )
-        return response.content[0].text
+        if response.stop_reason != "end_turn":  # Cut off or declined
+            raise RuntimeError(f"No complete answer: {response.stop_reason}")
+        return "".join(block.text for block in response.content if block.type == "text")
 
     def query(self, question: str) -> str:
         candidates = self.retrieve(question, top_k=20)
@@ -348,4 +353,4 @@ if __name__ == "__main__":
 - [Advanced RAG Techniques — LlamaIndex Blog](https://www.llamaindex.ai/blog/advanced-rag-techniques) — Production patterns from the team that built LlamaIndex
 - [RAGAS: RAG Evaluation Framework](https://docs.ragas.io) — How to measure if your RAG system is actually working
 - [Qdrant Documentation](https://qdrant.tech/documentation/) — Vector DB used in the code examples above
-- [BGE Embedding Models](https://huggingface.co/BAAI/bge-large-en-v1.5) — Best open-source embeddings for most use cases
+- [BGE Embedding Models](https://huggingface.co/BAAI/bge-large-en-v1.5) — The embedding model used in the code above

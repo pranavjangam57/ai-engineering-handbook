@@ -1,0 +1,23 @@
+{
+  "about": "Every model that this handbook names. Prices are USD per 1M tokens, standard tier, for prompts of up to max_prompt tokens. tests/test_models.py checks the guides against this file.",
+  "checked": "2026-12-25",
+  "sources": {
+    "Anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "OpenAI": "https://developers.openai.com/api/docs/pricing",
+    "Google": "https://ai.google.dev/gemini-api/docs/pricing"
+  },
+  "models": {
+    "claude-opus-5-6":       {"name": "Claude Opus 5.6",       "provider": "Anthropic", "tier": 1, "input": 4.00, "output": 20.00, "max_prompt": 1000000, "shutdown": null},
+    "claude-opus-5-5":       {"name": "Claude Opus 5.5",       "provider": "Anthropic", "tier": 1, "input": 4.00, "output": 20.00, "max_prompt": 1000000, "shutdown": null},
+    "claude-sonnet-5-6":     {"name": "Claude Sonnet 5.6",     "provider": "Anthropic", "tier": 2, "input": 2.00, "output": 10.00, "max_prompt": 1000000, "shutdown": null},
+    "claude-haiku-5-5":      {"name": "Claude Haiku 5.5",      "provider": "Anthropic", "tier": 3, "input": 0.10, "output": 0.50,  "max_prompt": 100000,  "shutdown": null},
+    "gpt-6.3-astra":         {"name": "GPT-6.3 Astra",         "provider": "OpenAI",    "tier": 1, "input": 8.00, "output": 40.00, "max_prompt": 272000,  "shutdown": null},
+    "gpt-6.2-sol":           {"name": "GPT-6.2 Sol",           "provider": "OpenAI",    "tier": 2, "input": 2.00, "output": 10.00, "max_prompt": 272000,  "shutdown": null},
+    "gpt-6-luna":            {"name": "GPT-6 Luna",            "provider": "OpenAI",    "tier": 3, "input": 0.10, "output": 0.50,  "max_prompt": 272000,  "shutdown": null},
+    "gpt-4o":                {"name": "GPT-4o",                "provider": "OpenAI",    "tier": 2, "input": 2.50, "output": 10.00, "max_prompt": 128000,  "shutdown": "2027-01-14"},
+    "gpt-4o-mini":           {"name": "GPT-4o mini",           "provider": "OpenAI",    "tier": 3, "input": 0.15, "output": 0.60,  "max_prompt": 128000,  "shutdown": "2027-01-14"},
+    "gemini-4-carbon":       {"name": "Gemini 4 Carbon",       "provider": "Google",    "tier": 1, "input": 4.00, "output": 20.00, "max_prompt": 1000000, "shutdown": null},
+    "gemini-3.8-flash":      {"name": "Gemini 3.8 Flash",      "provider": "Google",    "tier": 2, "input": 1.50, "output": 7.50,  "max_prompt": 1000000, "shutdown": null},
+    "gemini-3.5-flash-lite": {"name": "Gemini 3.5 Flash-Lite", "provider": "Google",    "tier": 3, "input": 0.30, "output": 2.50,  "max_prompt": 1000000, "shutdown": null}
+  }
+}
