@@ -38,12 +38,12 @@ jobs:
         run: |
           cp .env.example .env
           sed -i 's/^ANTHROPIC_API_KEY=$/ANTHROPIC_API_KEY=not-a-real-key/' .env
+      - name: Put documents where the README says
+        run: cp -r ../../docs my-docs && cp tests/questions.jsonl .
       - run: docker compose up --build --wait --wait-timeout 300
       - run: python3 tests/e2e.py
-      - name: Does the search find the right text in this handbook's guides?
-        run: >
-          docker compose run --rm -v "$GITHUB_WORKSPACE/docs:/docs:ro" -v "$PWD/tests/questions.jsonl:/questions.jsonl:ro"
-          api python evaluate.py /docs /questions.jsonl
+      - name: Does the search find the right text in them? With the README's command
+        run: eval "$(grep -A1 '^docker compose run' README.md) --at-least 85"
       - name: Memory, image size and scores below the threshold
         if: success() || failure()
         run: |
@@ -53,42 +53,44 @@ jobs:
       - if: failure()
         run: docker compose logs
 
-  # Raw scores for public questions, to choose the ranking and RELEVANCE_THRESHOLD
+  # The measurements in the RAG guide. They take 10 minutes, so start them by hand, in the Actions tab
   public-questions:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        collection: [squad, scifact]
-        part: [0, 1, 2]
+        questions: [squad 0, squad 1, squad 2, scifact 0, scifact 1, scifact 2]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python tests/public_questions.py ${{ matrix.collection }} ${{ matrix.part }} /tmp/public
-      - run: |
-          python - <<'END'
-          import json
-          from pathlib import Path
-          from qdrant_client import QdrantClient
-          import main
-          from evaluate import flat
-          from src.models import IngestRequest
-          from src.rag import RAGPipeline
-          main.rag = rag = RAGPipeline(vector_db=QdrantClient(":memory:"), llm="not used")
-          for path in sorted(Path("/tmp/public/docs").iterdir()):
-              main.store(IngestRequest(text=path.read_text(), source=path.name, chunk_strategy="token"))
-          print("CHUNKS", rag.collection_stats()["total_chunks"])
-          for q in map(json.loads, open("/tmp/public/questions.jsonl")):
-              found = rag.retrieve(q["question"])
-              print("RAW", json.dumps({
-                  "question": q["question"],
-                  "answerable": bool(q["passages"]),
-                  "similarity": [round(c["score"], 5) for c in found],
-                  "logit": [round(float(s), 4) for s in rag.reranker.rerank(q["question"], [c["text"] for c in found])],
-                  "hits": [i for i, c in enumerate(found) if any(flat(p) in flat(c["text"]) for p in q["passages"])],
-              }), flush=True)
-          END
+      - run: python tests/public_questions.py ${{ matrix.questions }} /tmp/public
+      - run: python evaluate.py /tmp/public/docs /tmp/public/questions.jsonl
+
+  # Other models, on this handbook's guides
+  compare-models:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        setting:
+          - RERANKER_MODEL=Xenova/ms-marco-MiniLM-L-12-v2
+          - RERANKER_MODEL=jinaai/jina-reranker-v1-tiny-en
+          - RERANKER_MODEL=jinaai/jina-reranker-v1-turbo-en
+          - RERANKER_MODEL=BAAI/bge-reranker-base
+          - RERANKER_MODEL=BAAI/bge-reranker-v2-m3-int8
+          - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+          - EMBEDDING_MODEL=BAAI/bge-base-en-v1.5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: env ${{ matrix.setting }} python evaluate.py ../../docs tests/questions.jsonl

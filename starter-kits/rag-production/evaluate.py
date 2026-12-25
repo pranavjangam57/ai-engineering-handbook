@@ -61,14 +61,18 @@ def evaluate(rag: RAGPipeline, docs: Path, questions: list[dict]) -> tuple[str, 
             q["before"], q["after"] = position(candidates, q["passages"]), position(ranked, q["passages"])
 
     answerable, others, k = [q for q in questions if q["passages"]], [q for q in questions if not q["passages"]], rag.top_k_rerank
+    limits = sorted({min(n, rag.top_k_retrieval) for n in (1, 3, k, 10, rag.top_k_retrieval)})
     within = lambda order, limit: sum(q[order] is not None and q[order] <= limit for q in answerable) / len(answerable)
+    row = lambda name, order: f"| {name} | {' | '.join(f'{within(order, n):.0%}' for n in limits)} |"
     out = [
         f"{len(texts)} documents, {rag.collection_stats()['total_chunks']} chunks. {len(answerable)} questions that they answer, {len(others)} that they don't.",
         "",
-        f"| | Answer in the first chunk | Answer in the {k} chunks for the LLM |",
-        "|---|---|---|",
-        f"| {rag.embedding_model} | {within('before', 1):.0%} | {within('before', k):.0%} |",
-        f"| + {rag.reranker_model} ({1000 * seconds / len(answerable):.0f} ms) | {within('after', 1):.0%} | {within('after', k):.0%} |",
+        f"How often the answer is among the first chunks. The LLM gets the first {k} (TOP_K_RERANK):",
+        "",
+        f"| Chunks | {' | '.join(map(str, limits))} |",
+        "|---" * (len(limits) + 1) + "|",
+        row(rag.embedding_model, "before"),
+        row(f"+ {rag.reranker_model} ({1000 * seconds / len(answerable):.0f} ms)", "after"),
         "",
     ]
     for q in answerable:

@@ -74,7 +74,9 @@ exec_api = "docker compose exec -T api"
 check("data survives a new Qdrant container", run(
     f"docker compose up -d --force-recreate --no-deps --wait qdrant >&2 && curl -sS {API}/health"
 ).get("total_chunks", 0) > 25)
-check("the image holds no .env", run(f"{exec_api} python -c 'import os; print(int(os.path.exists(\".env\")))'") == 0)
+private = '[".env", "my-docs", "questions.jsonl"]'
+check("the image holds neither the API key nor your documents",
+      run(f"{exec_api} python -c 'import os; print(sum(map(os.path.exists, {private})))'") == 0)
 check("the API does not run as root", run(f"{exec_api} id -u") != 0)
 
 if failures:

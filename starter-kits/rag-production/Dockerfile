@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Don't run as root. /models is writable so another EMBEDDING_MODEL can be downloaded.
+# Don't run as root. /models is writable so that other models can be downloaded.
 RUN useradd --create-home app && install -d -o app /models
 USER app
 

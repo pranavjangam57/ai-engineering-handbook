@@ -15,6 +15,7 @@ A fully functional RAG API that ingests documents, stores them in a vector datab
 ## Prerequisites
 
 - Docker with Docker Compose
+- 3 GB of free memory and 4 GB of disk space
 - An [Anthropic API key](https://platform.claude.com/settings/keys)
 - The default model, Claude Opus 5.6, needs an Anthropic organization with 30-day data retention. With zero data retention, set `LLM_MODEL=claude-opus-5-5`.
 
@@ -100,7 +101,7 @@ If nothing you ingested is similar enough to the question, the API says so witho
 {
   "answer": "Customers have 30 days from delivery to return a product for a full refund [Source 1].",
   "sources": [
-    {"source": "refund-policy.md", "score": 0.76, "excerpt": "Customers can return any product within 30 days..."}
+    {"source": "refund-policy.md", "score": 0.8025, "excerpt": "Customers can return any product within 30 days..."}
   ],
   "model": "claude-opus-5-6",
   "retrieved_chunks": 1,
@@ -109,6 +110,28 @@ If nothing you ingested is similar enough to the question, the API says so witho
 ```
 
 `model` is the model that answered. If a safety filter declines a request, the API retries it once on another Claude model. If that doesn't help, `stop_reason` is `refusal`.
+
+---
+
+## Check the Search on Your Documents
+
+If the search doesn't find the right text, the LLM can't answer. So write down some questions, and for each a passage from your documents that answers it, word for word. An empty list means that your documents don't answer the question:
+
+```json
+{"question": "How long do customers have to return a product?", "passages": ["within 30 days of delivery"]}
+{"question": "Do you ship to Mars?", "passages": []}
+```
+
+Save them as `questions.jsonl`, next to a folder with your documents (`.md` and `.txt`), and run:
+
+```bash
+docker compose run --rm -v "$PWD/my-docs:/docs:ro" -v "$PWD/questions.jsonl:/questions.jsonl:ro" \
+  api python evaluate.py /docs /questions.jsonl
+```
+
+It shows how often the answer is among the first 1, 3, 5, 10 and 20 chunks, which questions the search misses, and how many questions each `RELEVANCE_THRESHOLD` lets through. It asks no LLM, so it costs nothing. It needs another 2.4 GB of memory while the API is running.
+
+To compare settings, change one with `-e`, for example `docker compose run --rm -e CHUNK_SIZE=256 ...`. [What we measured ourselves](../../docs/rag/system-design.md#stage-3-re-ranking)
 
 ---
 
@@ -125,12 +148,13 @@ All configuration is via environment variables in `.env`:
 | `QDRANT_PORT` | `6333` | Qdrant port |
 | `QDRANT_API_KEY` | none | For Qdrant Cloud. Turns on HTTPS |
 | `EMBEDDING_MODEL` | `BAAI/bge-large-en-v1.5` | Any [FastEmbed text model](https://qdrant.github.io/fastembed/examples/Supported_Models/). Needs a new `COLLECTION_NAME` and its own `RELEVANCE_THRESHOLD` |
+| `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Any [FastEmbed re-ranker](https://qdrant.github.io/fastembed/examples/Supported_Models/#supported-rerank-cross-encoder-models) |
 | `LLM_MODEL` | `claude-opus-5-6` | Claude model for generation |
 | `CHUNK_SIZE` | `512` | Most tokens in a chunk, counted by the embedding model's tokenizer |
 | `CHUNK_OVERLAP` | `50` | Tokens that consecutive chunks share |
 | `TOP_K_RETRIEVAL` | `20` | Candidates before re-ranking |
 | `TOP_K_RERANK` | `5` | Final chunks passed to LLM |
-| `RELEVANCE_THRESHOLD` | `0.65` | Min similarity score to answer. Every embedding model has its own score range, so tune it on your own questions. The log shows the best score of each question that was not answered |
+| `RELEVANCE_THRESHOLD` | `0.5` | If the best chunk is less similar to the question than this, the LLM isn't asked. Every embedding model has its own score range. The log shows the best score of each question that was not answered |
 | `COLLECTION_NAME` | `documents` | Qdrant collection name |
 
 ---
@@ -141,6 +165,7 @@ All configuration is via environment variables in `.env`:
 rag-production/
 ├── README.md
 ├── main.py              ← FastAPI app + all endpoints
+├── evaluate.py          ← Measures the search on your documents
 ├── requirements.in      ← Direct dependencies
 ├── requirements.txt     ← Exact versions of all dependencies, built from requirements.in
 ├── Dockerfile           ← Container definition

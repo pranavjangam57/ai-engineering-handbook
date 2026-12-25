@@ -30,7 +30,7 @@ class RAGPipeline:
         self.collection = os.getenv("COLLECTION_NAME", "documents")
         self.top_k_retrieval = int(os.getenv("TOP_K_RETRIEVAL", 20))
         self.top_k_rerank = int(os.getenv("TOP_K_RERANK", 5))
-        self.relevance_threshold = float(os.getenv("RELEVANCE_THRESHOLD", 0.65))
+        self.relevance_threshold = float(os.getenv("RELEVANCE_THRESHOLD", 0.5))
 
         log.info("Loading embedding model...")
         self.embedder = embedder or TextEmbedding(self.embedding_model)
@@ -136,12 +136,17 @@ class RAGPipeline:
         ]
 
     def rerank(self, query: str, chunks: list[dict], top_k: int) -> list[dict]:
-        """Re-rank candidates with a cross-encoder for precision."""
+        """
+        Put the best chunks first. They come in the order of the search, and a cross-encoder ranks
+        them again. Each is wrong about other questions, so the two rankings are combined.
+        """
         if not chunks:
             return []
-        scores = self.reranker.rerank(query, [chunk["text"] for chunk in chunks])
-        ranked = sorted(zip(scores, chunks), key=lambda x: x[0], reverse=True)
-        return [chunk for _, chunk in ranked[:top_k]]
+        scores = list(self.reranker.rerank(query, [chunk["text"] for chunk in chunks]))
+        reranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
+        # Reciprocal rank fusion with its usual constant, 60. On a tie, the cross-encoder decides
+        fused = {i: 1 / (60 + i + 1) + 1 / (60 + rank) for rank, i in enumerate(reranked, 1)}
+        return [chunks[i] for i in sorted(reranked, key=fused.get, reverse=True)[:top_k]]
 
     def generate(self, query: str, context: list[dict]) -> dict:
         """Generate a grounded answer from retrieved context."""

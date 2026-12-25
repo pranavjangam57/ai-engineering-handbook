@@ -384,7 +384,7 @@ def test_query_rewriting_falls_back_to_the_question(claude):
 
 
 def test_relevance_check():
-    chunks = [{"score": 0.5}, {"score": 0.7}]  # Order after re-ranking: the best score isn't first
+    chunks = [{"score": 0.4}, {"score": 0.6}]  # Order after re-ranking: the best score isn't first
     names = RAG.run("def is_context_relevant", retrieve=lambda query: chunks, generate=lambda *args: "answer")
     assert names["answer"]("?") == "answer"
     chunks.pop()
@@ -392,7 +392,12 @@ def test_relevance_check():
     assert not names["is_context_relevant"]([], threshold=0.1)
 
 
-def test_rerank_snippet(sentence_transformers):
+def test_both_rerank_functions_combine_two_rankings(sentence_transformers, claude):
+    found = ["return a", "return a product", "the weather", "return a product now"]
+    combined = [found[i] for i in (0, 1, 3, 2)]  # The cross-encoder alone would say 3, 1, 0, 2
     rerank = RAG.run("def rerank(query: str, chunks: list[str]")["rerank"]
-    assert rerank("return a product", ["the weather", "return a product now", "a product"], top_k=2) == [
-        "return a product now", "a product"]
+    assert rerank("return a product now", found) == combined
+    assert rerank("return a product now", found, top_k=2) == combined[:2]
+
+    rag = RAG.run("class ProductionRAG")["ProductionRAG"]()
+    assert [c["text"] for c in rag.rerank("return a product now", [{"text": text} for text in found])] == combined

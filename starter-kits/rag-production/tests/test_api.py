@@ -49,6 +49,17 @@ def test_top_k_applies_to_one_request_only(client):
     assert ask(client).json()["retrieved_chunks"] == 5
 
 
+def test_search_and_reranker_decide_together(embedder, llm):
+    class Reranker:
+        def rerank(self, query, documents):
+            return ("cabd".index(text) for text in documents)  # d is the best, then b, a, c
+
+    rag = RAGPipeline(embedder=embedder, reranker=Reranker(), vector_db=QdrantClient(":memory:"))
+    found = [{"text": text} for text in "abcd"]
+    assert [chunk["text"] for chunk in rag.rerank("?", found, 4)] == ["a", "b", "d", "c"]
+    assert [chunk["text"] for chunk in rag.rerank("?", found, 2)] == ["a", "b"]
+
+
 def test_ingesting_a_source_again_replaces_it(client):
     ingest(client, " ".join(f"Old sentence number {i}." for i in range(500)))
     ingest(client, "Something else", source="other.md")

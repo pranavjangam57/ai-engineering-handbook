@@ -164,9 +164,11 @@ Measure this step on your own queries before you keep it. It helps vague and con
 
 **Hybrid retrieval is the production default.** Dense alone misses keyword matches. Sparse alone misses semantic meaning. Combine them.
 
+Our [starter kit](../../starter-kits/rag-production) uses dense retrieval only. In the measurement below, its 20 candidates had the answer to 99% of the questions, so keywords had little to add. Expect more from them if your users search for product codes, names or error messages.
+
 ### Stage 3: Re-ranking
 
-Re-ranking is a cheap way to dramatically improve precision. After retrieving top-20 candidates, a cross-encoder re-ranks them to top-5:
+A cross-encoder reads each of the top-20 candidates together with the question, and ranks them again. The LLM gets the top 5:
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -174,11 +176,35 @@ from sentence_transformers import CrossEncoder
 reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 
 def rerank(query: str, chunks: list[str], top_k: int = 5) -> list[str]:
-    pairs = [(query, chunk) for chunk in chunks]
-    scores = reranker.predict(pairs)
-    ranked = sorted(zip(scores, chunks), reverse=True)
-    return [chunk for _, chunk in ranked[:top_k]]
+    """chunks: in the order of the search, best first."""
+    scores = reranker.predict([(query, chunk) for chunk in chunks])
+    reranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
+    # Combine both rankings with reciprocal rank fusion (RRF)
+    fused = {i: 1 / (60 + i + 1) + 1 / (60 + rank) for rank, i in enumerate(reranked, 1)}
+    return [chunks[i] for i in sorted(reranked, key=fused.get, reverse=True)[:top_k]]
 ```
+
+**Don't let the re-ranker decide alone.** We measured how often the answer is among the first chunks, on 600 public questions:
+
+| | First chunk | First 3 | First 5 |
+|---|---|---|---|
+| **Questions about Wikipedia articles** | | | |
+| Vector search | 81% | 92% | 96% |
+| Re-ranker | 91% | 97% | 98% |
+| Both combined | 88% | 97% | 98% |
+| **Claims from research papers** | | | |
+| Vector search | 80% | 95% | 96% |
+| Re-ranker | 79% | 89% | 92% |
+| Both combined | 82% | 93% | 96% |
+
+This re-ranker learned from web searches. It improves the order for questions like those, and makes it worse for research claims. Combining both rankings keeps most of the gain and avoids nearly all of the damage.
+
+Before you add a re-ranker:
+
+- **It pays off if the LLM gets one to three chunks.** With five, the vector search alone already had the answer in 96% of all cases, and both combined in 97%.
+- **It's slow without a GPU.** 20 chunks took 0.9 seconds on 4 CPU cores. A larger model, `bge-reranker-base`, took 7.5 seconds and found no more on this handbook's guides.
+
+*Measured in December 2026 with the code of our starter kit, `bge-large-en-v1.5` and `ms-marco-MiniLM-L-6-v2`, on 300 questions each from [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) and [SciFact](https://github.com/allenai/scifact), in groups of 100 questions and 300 documents. [Repeat it](../../starter-kits/rag-production/tests/public_questions.py), or [measure your own documents](../../starter-kits/rag-production/README.md#check-the-search-on-your-documents).*
 
 ---
 
@@ -219,10 +245,23 @@ def is_context_relevant(chunks: list[dict], threshold: float) -> bool:
 
 def answer(query: str) -> str:
     chunks = retrieve(query)
-    if not is_context_relevant(chunks, threshold=0.65):
+    if not is_context_relevant(chunks, threshold=0.5):
         return "I don't have reliable information to answer that question."
     return generate(query, chunks)
 ```
+
+**Set it low.** We measured how many of 1,200 public questions each threshold lets through, with `bge-large-en-v1.5` and the same documents as above:
+
+| Threshold | Questions that the documents answer | Same topic, but no answer | Another topic |
+|---|---|---|---|
+| 0.50 | 99.7% | 99% | 78% |
+| 0.55 | 99% | 97% | 29% |
+| 0.60 | 95% | 90% | 7% |
+| 0.65 | 87% | 69% | 3% |
+
+At 0.65, the app refuses 13% of the questions that it could answer. And no threshold stops the questions on your topic that your documents don't answer: their best chunk looks just as similar. For those you need rule 2 of the prompt above. The threshold only saves you from paying the LLM for questions about something else.
+
+Every embedding model has its own range of scores, so measure yours.
 
 ---
 
@@ -280,11 +319,11 @@ class ProductionRAG:
         return [{"text": r.payload["text"], "score": r.score} for r in results.points]
 
     def rerank(self, query: str, chunks: list[dict], top_k: int = 5) -> list[dict]:
-        """Re-rank candidates with a cross-encoder for better precision."""
-        pairs = [(query, chunk["text"]) for chunk in chunks]
-        scores = self.reranker.predict(pairs)
-        ranked = sorted(zip(scores, chunks), key=lambda x: x[0], reverse=True)
-        return [chunk for _, chunk in ranked[:top_k]]
+        """Combine the order of the search with that of a cross-encoder (RRF)."""
+        scores = self.reranker.predict([(query, chunk["text"]) for chunk in chunks])
+        reranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
+        fused = {i: 1 / (60 + i + 1) + 1 / (60 + rank) for rank, i in enumerate(reranked, 1)}
+        return [chunks[i] for i in sorted(reranked, key=fused.get, reverse=True)[:top_k]]
 
     def generate(self, query: str, context: list[dict]) -> str:
         """Generate an answer grounded in retrieved context."""
@@ -311,7 +350,7 @@ class ProductionRAG:
 
     def query(self, question: str) -> str:
         candidates = self.retrieve(question, top_k=20)
-        if not candidates or candidates[0]["score"] < 0.65:
+        if not candidates or candidates[0]["score"] < 0.5:
             return "I don't have reliable information to answer that question."
         top_chunks = self.rerank(question, candidates, top_k=5)
         return self.generate(question, top_chunks)
@@ -324,7 +363,7 @@ if __name__ == "__main__":
     docs = [
         "RAG systems combine retrieval with generation to ground LLM outputs in real data.",
         "Chunking strategy is the most critical decision in a RAG pipeline.",
-        "Re-ranking with a cross-encoder significantly improves retrieval precision.",
+        "A re-ranker reads each candidate together with the question.",
     ]
     
     rag.ingest(docs)
@@ -340,8 +379,9 @@ if __name__ == "__main__":
 |---|---|---|
 | Chunks too large | Irrelevant context dilutes the answer | Reduce chunk size to 256–512 tokens |
 | Chunks too small | Answer spans multiple chunks, never retrieved | Use hierarchical chunking |
-| No re-ranking | Top result by cosine similarity isn't the most relevant | Add a cross-encoder re-ranker |
-| Low relevance threshold | Model answers confidently with wrong context | Set score threshold, return "I don't know" |
+| No re-ranking | Top result by cosine similarity isn't the most relevant | Add a cross-encoder re-ranker, and combine both rankings |
+| No relevance threshold | You pay the LLM to answer questions about something else | Set a low threshold, return "I don't know" |
+| Relevance threshold too high | Questions that your documents answer are refused | Measure what each threshold lets through |
 | Missing query rewriting | Conversational queries fail semantic search | Add query rewriting step |
 | Stale embeddings | New docs added but old embeddings not refreshed | Build incremental ingestion pipeline |
 
