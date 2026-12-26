@@ -181,7 +181,7 @@ if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
         "main:app",
-        host="0.0.0.0",
+        host="0.0.0.0" if os.getenv("API_KEY") else "127.0.0.1",  # Without a key, only this machine
         port=int(os.getenv("PORT", 8000)),
         reload=os.getenv("ENV", "production") == "development",
     )

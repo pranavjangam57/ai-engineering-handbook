@@ -22,6 +22,8 @@ import time
 import warnings
 from pathlib import Path
 
+from fastapi import HTTPException
+from pydantic import ValidationError
 from qdrant_client import QdrantClient
 
 import main
@@ -41,11 +43,18 @@ def position(chunks: list[dict], passages: list[str]) -> int | None:
 
 def evaluate(rag: RAGPipeline, docs: Path, questions: list[dict]) -> tuple[str, float]:
     """Returns the report, and the share of answers that the LLM gets."""
-    main.rag, texts = rag, {}
-    for path in sorted(p for p in docs.rglob("*") if p.suffix in (".md", ".txt")):
-        source = str(path.relative_to(docs))
-        texts[source] = flat(path.read_text())
-        main.store(IngestRequest(text=path.read_text(), source=source, chunk_strategy="markdown" if path.suffix == ".md" else "token"))
+    if not any(q["passages"] for q in questions):
+        raise SystemExit("At least one question needs a passage that answers it")
+    main.rag, texts, skipped = rag, {}, []
+    for path in sorted(p for p in docs.rglob("*") if p.is_file() and p.suffix.lower() in (".md", ".txt")):
+        source, text = str(path.relative_to(docs)), path.read_text(encoding="utf-8", errors="replace")
+        try:
+            main.store(IngestRequest(text=text, source=source, chunk_strategy="markdown" if path.suffix.lower() == ".md" else "token"))
+            texts[source] = flat(text)
+        except (HTTPException, ValidationError) as e:  # The API refuses it too, for example because it's empty
+            skipped.append(f"Skipped {source}: {e.detail if isinstance(e, HTTPException) else e.errors()[0]['msg']}")
+    if not texts:
+        raise SystemExit("\n".join(["No .md or .txt document to search", *skipped]))
     for passage in (p for q in questions for p in q["passages"]):
         if not any(flat(passage) in text for text in texts.values()):
             raise SystemExit(f"No document has this passage: {passage}")
@@ -65,6 +74,7 @@ def evaluate(rag: RAGPipeline, docs: Path, questions: list[dict]) -> tuple[str, 
     within = lambda order, limit: sum(q[order] is not None and q[order] <= limit for q in answerable) / len(answerable)
     row = lambda name, order: f"| {name} | {' | '.join(f'{within(order, n):.0%}' for n in limits)} |"
     out = [
+        *skipped,
         f"{len(texts)} documents, {rag.collection_stats()['total_chunks']} chunks. {len(answerable)} questions that they answer, {len(others)} that they don't.",
         "",
         f"How often the answer is among the first chunks. The LLM gets the first {k} (TOP_K_RERANK):",
@@ -97,7 +107,7 @@ if __name__ == "__main__":
 
     logging.getLogger().setLevel(logging.WARNING)
     warnings.filterwarnings("ignore", message="Payload indexes have no effect")
-    questions = [json.loads(line) for line in args.questions.read_text().split("\n") if line.strip()]
+    questions = [json.loads(line) for line in args.questions.read_text(encoding="utf-8").split("\n") if line.strip()]
     text, recall = evaluate(RAGPipeline(vector_db=QdrantClient(":memory:"), llm="not used"), args.docs, questions)
     print(text)
     if 100 * recall < args.at_least:

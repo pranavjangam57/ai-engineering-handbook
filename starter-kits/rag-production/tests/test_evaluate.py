@@ -53,3 +53,23 @@ def test_report(embedder, docs, monkeypatch):
 def test_a_passage_that_no_document_has_is_a_mistake(embedder, docs):
     with pytest.raises(SystemExit, match="No document has this passage: on the moon"):
         evaluate(pipeline(embedder), docs, [{"question": "Where?", "passages": ["Porto", "on the moon"]}])
+
+
+def test_documents_that_the_api_refuses_are_skipped(embedder, docs):
+    (docs / "empty.md").write_text("")
+    (docs / "invisible.txt").write_text("\u200b" * 20)
+    (docs / "old.TXT").write_bytes("Das Geschäft öffnet um neun.".encode("latin-1"))
+    (docs / "folder.md").mkdir()
+    text, _ = evaluate(pipeline(embedder), docs, questions())
+    assert "4 documents, 4 chunks." in text
+    assert "Skipped empty.md: String should have at least 10 characters" in text
+    assert "Skipped invisible.txt: No readable text" in text
+
+
+def test_nothing_to_measure(embedder, docs, tmp_path_factory):
+    with pytest.raises(SystemExit, match="question"):
+        evaluate(pipeline(embedder), docs, questions()[2:])
+    empty = tmp_path_factory.mktemp("empty")
+    (empty / "todo.md").write_text("")
+    with pytest.raises(SystemExit, match="(?s)No .md or .txt document.*Skipped todo.md"):
+        evaluate(pipeline(embedder), empty, questions())

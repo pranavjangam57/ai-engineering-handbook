@@ -4,11 +4,13 @@ A stand-in for the Claude API, so the tests need no key and cost nothing.
 It speaks real HTTP and the tests use the real Anthropic SDK, so an SDK or
 dependency upgrade that breaks the client fails the tests.
 
-The answer quotes the start of the context. A word in the question picks another outcome:
+The answer quotes the start of the first source. A word in the question picks another outcome:
 REFUSE (safety refusal), LONG (cut off at max_tokens), BADKEY (HTTP 401).
 """
 
+import html
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -16,7 +18,8 @@ class FakeClaude(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.requests.append(body)
-        context, question = body["messages"][0]["content"].split("\n\nQuestion: ")
+        context, question = body["messages"][0]["content"].rsplit("\n\nQuestion: ", 1)
+        source = re.search(r'<source number="1" name="[^<>]+">\n(.+?)\n</source>', context, re.S).group(1)
 
         # The real API has the same two rules
         if not self.headers.get("authorization") or "BADKEY" in question:
@@ -29,7 +32,7 @@ class FakeClaude(BaseHTTPRequestHandler):
         # Current models think first, so the answer is not the first block
         content = [
             {"type": "thinking", "thinking": "", "signature": "x"},
-            {"type": "text", "text": f"{context.removeprefix('Context:')[:300].strip()} [Source 1]"},
+            {"type": "text", "text": f"{html.unescape(source)[:300]} [Source 1]"},
         ]
         stop_reason = "end_turn"
         if "REFUSE" in question:
