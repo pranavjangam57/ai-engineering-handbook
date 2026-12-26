@@ -10,7 +10,7 @@ The documents are .md and .txt files. questions.jsonl has one question per line:
     {"question": "Do you ship to Mars?", "passages": []}
 
 passages are texts from your documents that answer the question, word for word. One of them has to
-be found. Leave the list empty if your documents don't answer the question.
+be found, in one piece, so keep them short. Leave the list empty if your documents don't answer it.
 
 It calls no LLM and costs nothing. It has its own database, so it doesn't touch what you ingested.
 """

@@ -115,14 +115,14 @@ If nothing you ingested is similar enough to the question, the API says so witho
 
 ## Check the Search on Your Documents
 
-If the search doesn't find the right text, the LLM can't answer. So write down some questions, and for each a passage from your documents that answers it, word for word. An empty list means that your documents don't answer the question:
+If the search doesn't find the right text, the LLM can't answer. So write down some questions, and for each a short passage from your documents that answers it, word for word. An empty list means that your documents don't answer the question:
 
 ```json
 {"question": "How long do customers have to return a product?", "passages": ["within 30 days of delivery"]}
 {"question": "Do you ship to Mars?", "passages": []}
 ```
 
-Save them as `questions.jsonl`, next to a folder with your documents (`.md` and `.txt`), and run:
+Save them in this folder as `questions.jsonl`, put your documents (`.md` and `.txt`) into `my-docs/`, and run:
 
 ```bash
 docker compose run --rm -v "$PWD/my-docs:/docs:ro" -v "$PWD/questions.jsonl:/questions.jsonl:ro" \

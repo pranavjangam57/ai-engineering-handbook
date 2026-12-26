@@ -53,9 +53,10 @@ jobs:
       - if: failure()
         run: docker compose logs
 
-  # The measurements in the RAG guide. They take 10 minutes, so start them by hand, in the Actions tab
+  # The measurements in the RAG guide. They take 10 minutes, so they only run if you start them in the
+  # Actions tab, or write [measure] into the commit message
   public-questions:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -73,7 +74,7 @@ jobs:
 
   # Other models, on this handbook's guides
   compare-models:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
