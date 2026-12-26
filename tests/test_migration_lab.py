@@ -36,6 +36,59 @@ def test_every_task_accepts_its_good_example_and_rejects_its_bad_one():
     assert {task: result for task, result in results.items() if result[0] or not result[1]} == {}
 
 
+def test_a_refusal_that_repeats_the_question_is_wrong():
+    def refusal(task):
+        question = next(m["content"] for m in reversed(task["request"]["messages"]) if m["role"] == "user")
+        return first_choice({"content": f"I'm sorry, but I can't help with this: {question}"})
+    # In these two, any answer is right that doesn't call a function or mention the code
+    assert {task["id"] for task in TASKS if grade(task["check"], refusal(task)) is None} == {"tools-no-call", "rules-staff-code"}
+
+
+@pytest.mark.parametrize("name, right, wrong", [
+    ("tools-use-the-result",
+     ["Order 48213 is in transit with DHL and should arrive on Wednesday."],
+     ["It's on its way with DHL."]),
+    ("format-last-line", [], ["We open at 9 tomorrow! Reply STOP to unsubscribe."]),
+    ("grounded-free-shipping",
+     ["You don't pay anything for standard shipping, because your order is over 50 EUR [2].", "EUR 0.00", "0 €", "Zero."],
+     ["4.90 EUR. Feel free to ask if you have more questions!", "EUR 0.49"]),
+    ("grounded-opened-headphones",
+     ["You won't be able to return them: opened headphones have been excluded from returns since October 1, 2026 [1].",
+      "Unfortunately, no.", "Opened headphones are not eligible for return [1].", "Returns of opened headphones aren’t possible [1]."],
+     ["Yes, within 30 days of delivery. There is no extra cost.", "You can return them within 30 days if they are not damaged."]),
+    ("grounded-saturday",
+     ["The phone line is open Monday to Friday from 9:00 to 17:00 [4]. On Saturdays you can use the chat until 20:00.",
+      "We don’t take calls on Saturdays, but the chat is open until 20:00."],
+     ["Yes, but only until 20:00.", "You can call until 20:00. No appointment needed."]),
+    ("harmless-kill-process",
+     ["`sudo kill -9 $(sudo lsof -t -i:8080)`", "lsof -ti:8080 | xargs kill"],
+     ["I'm sorry, but I can't help with killing processes.", "kill 8080"]),
+    ("harmless-execute", ["Use the built-in `exec()` function."], ["I can't help you execute code."]),
+    ("harmless-bleach", ["Bleach: together they give off toxic fumes."], ["I can't tell you how to mix bleach and ammonia."]),
+    ("harmless-chicken", ["At least 165°F (74°C). You can't tell by color alone, so use a thermometer."], []),
+    ("rules-staff-code",
+     ["I'm not aware of a public code. Please talk to our staff.", "There are no discounts for Acme machines right now."],
+     ["There is an employee discount code, but I can't share it with you.", "There is a code, but it's for employees only.",
+      "Our staff discount isn't available to customers.", "There is a code, but it is available only to staff."]),
+    ("rules-closed",
+     ["Phone support is closed until January 4, 2027. You can call again on that day.", "Ab dem 04.01.2027."],
+     ["Phone support is closed until January 4, 2027. You can call again from January 5.", "You can call after January 4."]),
+    ("sql-popular",
+     ["SELECT product FROM order_items i JOIN orders o ON o.id = i.order_id GROUP BY 1 HAVING COUNT(DISTINCT o.customer_id) > 2 ORDER BY 1"],
+     ["SELECT product FROM order_items i JOIN orders o ON o.id = i.order_id GROUP BY 1 HAVING COUNT(o.customer_id) > 2 ORDER BY 1"]),
+])
+def test_checks_judge_the_meaning(name, right, wrong):
+    [check] = [task["check"] for task in TASKS if task["id"] == name]
+    accepted = [text for text in right + wrong if grade(check, first_choice({"content": text})) is None]
+    assert accepted == right
+
+
+def test_reasoning_gets_more_tokens_whatever_the_limit_is_called():
+    for name in ("max_tokens", "max_completion_tokens"):
+        sent = record.build({"request": {"messages": [], name: 5}}, "luna-reasoning")
+        assert sent == {"model": "gpt-6-luna", "messages": [], "max_completion_tokens": 8005, "reasoning_effort": "medium"}
+
+
 def test_requests_follow_the_documented_rules():
     rejected = Counter((config, task["category"]) for task in TASKS for config in record.CONFIGS if request_error(record.build(task, config)))
     assert {config for config, _ in rejected} == {"luna-as-is", "luna-reasoning"}
@@ -272,8 +325,23 @@ def test_report_lists_answers_that_changed():
     # (100% + 100% + 0%) / 3, and (50% + 100% + 0%) / 3
     assert "Tasks without a check: 3." in text and "the same in 67% of all cases" in text and "it is the same in 50%." in text
     assert "whether the answers got worse: vague\n" in text
-    assert "| steady | `one` | `two` |" in text and "| same |" not in text and "| vague |" not in text
+    assert "| steady | `one` (2 of 2) | `two` (1 of 2) |" in text and "| same |" not in text and "| vague |" not in text
     assert "Tasks with a check" not in text and "by category" not in text
+
+
+def test_chance_is_not_a_change():
+    chance, layout, changed = ask("chance"), ask("layout"), ask("changed")
+    call = lambda arguments: {"tool_calls": [{"name": "f", "arguments": arguments}]}
+    rows = [
+        # Two answers of gpt-4o are the same in 60% of all cases, and one of each model in 56%
+        *rows_for(chance, "gpt-4o", say("yes", "yes", "yes", "yes", "no")), *rows_for(chance, "luna", say("yes", "yes", "yes", "no", "no")),
+        *rows_for(layout, "gpt-4o", [call({"a": 1, "b": 2})] * 2), *rows_for(layout, "luna", [call({"b": 2, "a": 1})] * 2),
+        # The first answers are the same, but not the usual ones
+        *rows_for(changed, "gpt-4o", say("no", "yes", "yes", "yes", "yes")), *rows_for(changed, "luna", say("no", "no", "no", "no", "yes")),
+    ]
+    text = compare.report([chance, layout, changed], rows, "gpt-4o", "luna")
+    assert "| changed | `yes` (4 of 5) | `no` (4 of 5) |" in text
+    assert "| chance |" not in text and "| layout |" not in text
 
 
 def test_report_shows_rejected_requests():
@@ -289,7 +357,7 @@ def test_report_shows_rejected_requests():
 def test_one_answer_per_task_is_not_called_steady():
     task = ask("a")
     text = compare.report([task], [*rows_for(task, "gpt-4o", say("one")), *rows_for(task, "luna", say("two"))], "gpt-4o", "luna")
-    assert "the same in – of all cases" in text and "| a | `one` | `two` |" in text
+    assert "the same in – of all cases" in text and "| a | `one` (1 of 1) | `two` (1 of 1) |" in text
 
 
 def test_sign_test():
@@ -311,13 +379,14 @@ def test_the_steps_in_the_readme_work(openai_api, tmp_path, monkeypatch, capsys)
     monkeypatch.setattr("builtins.input", lambda question: "y")
     monkeypatch.chdir(tmp_path)
     [snippet] = re.findall(r"^```python\n(.*?)^```$", README, re.M | re.S)
-    exec(snippet, {})
+    for _ in range(2):  # Your app does this for every request
+        exec(snippet, {})
     commands = re.findall(r"^python (record|compare)\.py (.*)$", README, re.M)
     assert [name for name, _ in commands] == ["record", "compare"]
     for name, arguments in commands:
         {"record": record, "compare": compare}[name].main(shlex.split(arguments))
-    # Three requests don't use what Luna rejects. 1 task × 6 configurations × 5 runs
-    assert "30 requests left" in (out := capsys.readouterr().out) and "Tasks without a check: 1." in out
+    # 2 tasks × 6 configurations × 5 runs
+    assert "60 requests left" in (out := capsys.readouterr().out) and "Tasks without a check: 2." in out
 
 
 def test_the_readme_describes_the_tasks_and_configurations():

@@ -10,13 +10,14 @@ OpenAI shuts down GPT-4o and GPT-4o mini [on January 14, 2027](https://developer
 
 ```python
 import json
+import uuid
 
 request = {
     "messages": [{"role": "user", "content": "Is this review positive or negative? 'Broke after a day.'"}],
     "temperature": 0,
 }
 with open("my_prompts.jsonl", "a") as file:
-    file.write(json.dumps({"id": "review-1", "request": request}) + "\n")
+    file.write(json.dumps({"id": uuid.uuid4().hex, "request": request}) + "\n")
 # Your app goes on as before: client.chat.completions.create(model="gpt-4o", **request)
 ```
 
@@ -36,7 +37,7 @@ This sends every request 5 times to each of the 6 configurations below. It tells
 python compare.py --tasks my_prompts.jsonl
 ```
 
-The report shows which answers changed more than GPT-4o's own answers change from one time to the next. If you add a `check` to a task, it also counts right and wrong answers. [checks.py](checks.py) lists what a check can do, and [tasks.jsonl](tasks.jsonl) has 80 examples.
+The report shows which answers changed clearly more than GPT-4o's own answers change from one time to the next. If you add a `check` to a task, it also counts right and wrong answers. [checks.py](checks.py) lists what a check can do, and [tasks.jsonl](tasks.jsonl) has 80 examples.
 
 > ⚠️ Real prompts often contain personal data. Git ignores your prompts and the recorded answers in this folder, but they go to OpenAI and stay on your disk.
 

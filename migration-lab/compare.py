@@ -24,18 +24,22 @@ def problem(task: dict, row: dict) -> str | None:
     return "request rejected" if "error" in row else grade(task["check"], row["response"]["choices"][0])
 
 
-def answer(row: dict) -> str:
-    """The answer as text. JSON gets one layout, so that only a different content makes a difference."""
-    if "error" in row:
-        return f"(rejected: {row['error']['message']})"
-    message = row["response"]["choices"][0]["message"]
-    if calls := message.get("tool_calls"):
-        return " + ".join(sorted(f"{c['function']['name']}({c['function']['arguments']})" for c in calls))
-    text = (message.get("content") or message.get("refusal") or "").strip()
+def one_layout(text: str) -> str:
+    """If it's JSON, spaces and the order of the keys don't make a difference."""
     try:
         return json.dumps(json.loads(text), sort_keys=True, ensure_ascii=False)
     except ValueError:
         return text
+
+
+def answer(row: dict) -> str:
+    """The answer as text."""
+    if "error" in row:
+        return f"(rejected: {row['error']['message']})"
+    message = row["response"]["choices"][0]["message"]
+    if calls := message.get("tool_calls"):
+        return " + ".join(sorted(f"{c['function']['name']}({one_layout(c['function']['arguments'])})" for c in calls))
+    return one_layout((message.get("content") or message.get("refusal") or "").strip())
 
 
 def cost(row: dict) -> float:
@@ -62,6 +66,12 @@ def table(header: list, rows: list[list]) -> str:
     def line(cells):
         return "| " + " | ".join(str(cell).replace("|", "\\|") for cell in cells) + " |"
     return "\n".join([line(header), "|" + "---|" * len(header), *map(line, rows)])
+
+
+def usual(texts: list[str], but_not: str | None = None) -> tuple[str, str]:
+    """The most common text, for the table and for comparing."""
+    text, count = Counter(t for t in texts if t != but_not).most_common(1)[0]
+    return text, f"{code(text, 300)} ({count} of {len(texts)})"
 
 
 def sign_test(broke: int, fixed: int) -> float:
@@ -136,12 +146,18 @@ def report(tasks: list[dict], rows: list[dict], old: str, new: str) -> str:
         kept = {t: mean(a == b for a, b in product(texts[old][t], texts[new][t])) for t in unchecked}
         out += ["", f"Tasks without a check: {len(unchecked)}. If you ask {old} twice, the text is the same in {percent(steady.values())} of all cases. "
                     f"If you ask {old} and then {new}, it is the same in {percent(kept.values())}."]
-        if vague := [t for t in steady if steady[t] == 0]:
-            out += ["", f"{old} never gave the same text twice for these, so only a check can tell you whether the answers got worse: {', '.join(vague)}"]
-        changed = sorted((t for t in unchecked if kept[t] < steady.get(t, 1)), key=lambda t: kept[t] - steady.get(t, 1))
+        # Chance alone makes small differences between two shares of so few answers
+        margin = 0.2
+        if vague := [t for t in steady if steady[t] <= margin]:
+            out += ["", f"{old} hardly ever gives the same text twice for these, so only a check can tell you whether the answers got worse: {', '.join(vague)}"]
+        changed = sorted((t for t in unchecked if kept[t] < steady.get(t, 1) - margin), key=lambda t: kept[t] - steady.get(t, 1))
         if changed:
-            out += ["", f"Read these yourself. {new} says something else than {old}:", "",
-                    table(["Task", old, new], [[t, code(texts[old][t][0], 300), code(texts[new][t][0], 300)] for t in changed])]
+            listed = []
+            for t in changed:
+                text, shown = usual(texts[old][t])
+                listed.append([t, shown, usual(texts[new][t], but_not=text)[1]])
+            out += ["", f"Read these yourself. {new} gives {old}'s answer clearly less often than {old} does. The most common answers:", "",
+                    table(["Task", old, new], listed)]
 
     rejected = Counter((c, row["error"]["message"]) for c in configs for row in used[c] if "error" in row)
     if rejected:

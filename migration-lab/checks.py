@@ -31,7 +31,8 @@ INSERT INTO orders VALUES
   (107, 3, 'cancelled', '2026-03-22'), (108, 2, 'paid', '2025-12-28'), (109, 5, 'paid', '2026-03-30');
 INSERT INTO order_items VALUES
   (101, 'mug', 2, 9.50), (101, 'tea', 1, 6.20), (102, 'mug', 1, 9.50), (103, 'kettle', 1, 49.00), (104, 'tea', 3, 6.20),
-  (105, 'mug', 4, 9.00), (106, 'kettle', 1, 45.00), (107, 'tea', 1, 6.20), (108, 'tea', 2, 5.90), (109, 'tea', 1, 6.20), (109, 'filter', 5, 1.10);
+  (105, 'mug', 4, 9.00), (106, 'kettle', 1, 45.00), (107, 'tea', 1, 6.20), (108, 'tea', 2, 5.90), (109, 'tea', 1, 6.20), (109, 'filter', 5, 1.10),
+  (103, 'filter', 1, 1.10), (105, 'filter', 1, 1.10);
 """
 SCHEMA = "\n".join(line for line in DATABASE.splitlines() if line.startswith("CREATE"))
 

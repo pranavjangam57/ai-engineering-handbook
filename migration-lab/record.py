@@ -42,8 +42,8 @@ def adapted(request: dict) -> dict:
 def reasoning(request: dict) -> dict:
     """With reasoning, the sampling settings have to go, and the limit needs room for the reasoning."""
     request = {k: v for k, v in request.items() if k not in ("temperature", "top_p", "logprobs", "top_logprobs")}
-    if "max_tokens" in request:
-        request["max_completion_tokens"] = request.pop("max_tokens") + 8000
+    if tokens := request.pop("max_tokens", None) or request.get("max_completion_tokens"):
+        request["max_completion_tokens"] = tokens + 8000
     return {**request, "reasoning_effort": "medium"}
 
 
