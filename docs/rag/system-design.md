@@ -203,7 +203,7 @@ This re-ranker learned from web searches. It improves the order for questions li
 Before you add a re-ranker:
 
 - **It pays off for questions like web searches, if the LLM gets one to three chunks.** With five, the vector search alone already had the answer in 96% of all cases, and both combined in 97%. For the research claims, it hardly made a difference.
-- **A small one is enough to start with.** For 20 chunks, ours took 0.3 to 1.8 seconds on 4 CPU cores, depending on their length and on the machine. `bge-reranker-base` and `bge-reranker-v2-m3` took 7 and 9 seconds. On this handbook's guides, each of the three got the answer into the first five for 95% of the questions.
+- **A small one is enough to start with.** For 20 chunks, ours took 0.3 to 1.8 seconds on 4 CPU cores, depending on their length and on the machine. `bge-reranker-base` and `bge-reranker-v2-m3` took 4 to 9 seconds, and for our 41 questions about this handbook, they got at most one more answer into the first five.
 
 *Measured in December 2026 with the code of our starter kit, `bge-large-en-v1.5` and `ms-marco-MiniLM-L-6-v2`, on 300 questions each from [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) and [SciFact](https://github.com/allenai/scifact), in groups of 100 questions and 300 documents. [Repeat it](../../starter-kits/rag-production/tests/public_questions.py), or [measure your own documents](../../starter-kits/rag-production/README.md#check-the-search-on-your-documents).*
 
