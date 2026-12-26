@@ -157,7 +157,7 @@ Tool schemas are your agent's API contract. Ambiguous schemas = unpredictable to
 }
 ```
 
-The schema only tells the model what to send, so check the values in your code too. Claude can enforce types and required fields (`"strict": true`), but not limits such as `maxLength` and `maximum`.
+The schema only tells the model what to send, so check the values in your code too. With `"strict": true`, Claude enforces types and required fields. The API then wants `"additionalProperties": false` in the schema, and rejects limits such as `maxLength` and `maximum`.
 
 ### Tool Execution Safety Rules
 
@@ -235,9 +235,8 @@ class AgentSafetyLayer:
     def __init__(self):
         self.max_iterations = 10       # Hard stop on runaway loops
         self.max_cost_usd = 0.50       # Budget cap per run
-        self.dangerous_tools = {       # Tools that require confirmation
-            "delete_file", "send_email", "execute_sql", "make_payment"
-        }
+        # List the tools that can't change anything. A list of dangerous ones always misses some
+        self.safe_tools = {"calculator", "get_weather"}
         self.current_iterations = 0
         self.current_cost = 0.0
 
@@ -256,7 +255,7 @@ class AgentSafetyLayer:
         self.current_cost += actual_cost
 
     def requires_confirmation(self, tool_name: str) -> bool:
-        return tool_name in self.dangerous_tools
+        return tool_name not in self.safe_tools
 
     def confirm_with_human(self, tool_name: str, tool_args: dict) -> bool:
         # In production: send to approval queue, webhook, or UI
