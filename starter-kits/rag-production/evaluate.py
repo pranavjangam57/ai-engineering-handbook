@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     logging.getLogger().setLevel(logging.WARNING)
     warnings.filterwarnings("ignore", message="Payload indexes have no effect")
-    questions = [json.loads(line) for line in args.questions.read_text().splitlines() if line.strip()]
+    questions = [json.loads(line) for line in args.questions.read_text().split("\n") if line.strip()]
     text, recall = evaluate(RAGPipeline(vector_db=QdrantClient(":memory:"), llm="not used"), args.docs, questions)
     print(text)
     if 100 * recall < args.at_least:

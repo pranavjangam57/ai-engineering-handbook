@@ -85,7 +85,8 @@ This handbook covers the gap between **"it works on my laptop"** and **"it works
 ├── Data changes frequently?           → YES: RAG is right
 ├── Too big to send every time?        → YES: RAG is right
 ├── Need source citations?             → YES: RAG is right
-├── Static, small, well-defined data?  → MAYBE: Consider fine-tuning
+├── Small enough to send every time?   → NO:  Put all of it in the prompt
+├── Need a certain style or format?    → NO:  Examples in the prompt, then fine-tuning
 └── Real-time data required?           → NO:  Call the live API as a tool
 ```
 

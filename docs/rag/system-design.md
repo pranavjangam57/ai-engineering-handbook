@@ -28,7 +28,7 @@ Should I use RAG?
 │   └── YES → RAG
 │
 ├── Does the data change more than once a month?
-│   └── YES → RAG (fine-tuning would be stale instantly)
+│   └── YES → RAG
 │
 ├── Do users need source citations?
 │   └── YES → RAG
@@ -38,12 +38,14 @@ Should I use RAG?
 │   └── NO  → Try sending all of it first, with prompt caching. Many models read 1M tokens,
 │             and there is no retrieval step that can miss the answer
 │
-├── Is the data static, small, and domain-specific?
-│   └── MAYBE → Consider fine-tuning instead
+├── Is it about how the model answers (style, format), not about what it knows?
+│   └── YES → Examples in the prompt, then fine-tuning. RAG doesn't change that
 │
 └── Do you need real-time data (stock prices, order status)?
     └── YES → A tool call to the live API. An index is out of date the moment you build it
 ```
+
+**Don't fine-tune a model to teach it your documents.** For adding knowledge, RAG [consistently did better](https://aclanthology.org/2024.emnlp-main.15) in a comparison of both. And models that learned new facts through fine-tuning [hallucinated more](https://aclanthology.org/2024.emnlp-main.444), also about facts that they knew before.
 
 ---
 
@@ -202,7 +204,7 @@ This re-ranker learned from web searches. It improves the order for questions li
 Before you add a re-ranker:
 
 - **It pays off if the LLM gets one to three chunks.** With five, the vector search alone already had the answer in 96% of all cases, and both combined in 97%.
-- **It's slow without a GPU.** 20 chunks took 0.9 seconds on 4 CPU cores. A larger model, `bge-reranker-base`, took 7.5 seconds and found no more on this handbook's guides.
+- **A small one is enough to start with.** For 20 chunks, ours took 0.3 to 1.8 seconds on 4 CPU cores, depending on their length and on the machine. `bge-reranker-base` and `bge-reranker-v2-m3` took 7 and 9 seconds. On this handbook's guides, each of the three got the answer into the first five for 95% of the questions.
 
 *Measured in December 2026 with the code of our starter kit, `bge-large-en-v1.5` and `ms-marco-MiniLM-L-6-v2`, on 300 questions each from [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) and [SciFact](https://github.com/allenai/scifact), in groups of 100 questions and 300 documents. [Repeat it](../../starter-kits/rag-production/tests/public_questions.py), or [measure your own documents](../../starter-kits/rag-production/README.md#check-the-search-on-your-documents).*
 
@@ -259,7 +261,7 @@ def answer(query: str) -> str:
 | 0.60 | 95% | 90% | 7% |
 | 0.65 | 87% | 69% | 3% |
 
-At 0.65, the app refuses 13% of the questions that it could answer. And no threshold stops the questions on your topic that your documents don't answer: their best chunk looks just as similar. For those you need rule 2 of the prompt above. The threshold only saves you from paying the LLM for questions about something else.
+At 0.65, the app refuses 13% of the questions that it could answer. And no threshold reliably stops the questions on your topic that your documents don't answer: their best chunk looks almost as similar. For those you need rule 2 of the prompt above. The threshold only saves you from paying the LLM for questions about something else.
 
 Every embedding model has its own range of scores, so measure yours.
 
