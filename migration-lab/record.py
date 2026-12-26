@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).parent
-PRICES = json.loads((HERE.parent / "docs/core-llm/models.json").read_text())["models"]
+PRICES = json.loads((HERE.parent / "docs/core-llm/models.json").read_text(encoding="utf-8"))["models"]
 NO_LIMIT = 2000  # Tokens to expect from a request without max_tokens
 OUT_OF_MONEY = ("insufficient_quota", "billing_hard_limit_reached")
 
@@ -57,10 +57,15 @@ CONFIGS = {  # name: (model, change to a request that was written for GPT-4o)
 }
 
 
+def lines(path: Path) -> list[str]:
+    """splitlines() would also split at characters that JSON allows inside a line, such as U+2028."""
+    return path.read_text(encoding="utf-8").split("\n")
+
+
 def read_lines(path: Path) -> list[dict]:
     """The objects in a JSONL file. Skips a line that was cut off when the program was stopped."""
     rows = []
-    for line in path.read_text().splitlines() if path.exists() else []:
+    for line in lines(path) if path.exists() else []:
         try:
             rows.append(json.loads(line))
         except ValueError:
@@ -69,7 +74,7 @@ def read_lines(path: Path) -> list[dict]:
 
 
 def read_tasks(path: Path) -> list[dict]:
-    tasks = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    tasks = [json.loads(line) for line in lines(path) if line.strip()]
     if len({task["id"] for task in tasks}) != len(tasks):
         raise SystemExit(f"{path}: every task needs its own id")
     return tasks
@@ -161,11 +166,11 @@ def main(arguments: list[str] | None = None) -> int:
                     skip.add(config)
                 return f"{config}: {e.message}"
         with saving:
-            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+            file.write(json.dumps(row) + "\n")
             file.flush()
 
     problems = Counter()
-    with out.open("a") as file, ThreadPoolExecutor(args.workers) as pool:
+    with out.open("a", encoding="utf-8") as file, ThreadPoolExecutor(args.workers) as pool:
         if cut_off:
             file.write("\n")
         try:

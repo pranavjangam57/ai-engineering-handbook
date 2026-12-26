@@ -8,6 +8,7 @@ Compares two models in a recording, and prints a report in Markdown.
 import argparse
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from itertools import combinations, product
 from math import comb
@@ -154,6 +155,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--old", choices=CONFIGS, default="gpt-4o")
     parser.add_argument("--new", choices=CONFIGS, default="luna")
     args = parser.parse_args(arguments)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # For Windows, when you save the report with >
     print(report(read_tasks(args.tasks), read_lines(recording_of(args.tasks)), args.old, args.new))
 
 

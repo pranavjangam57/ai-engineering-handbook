@@ -1,5 +1,6 @@
 """The recorder and the report in migration-lab/. The real OpenAI SDK, but a stand-in for the API."""
 
+import io
 import json
 import os
 import re
@@ -130,6 +131,26 @@ def test_continues_after_a_crash(lab):
     code, again = lab.run("gpt-4o")
     assert code == 0 and len(lab.api.requests) == 1
     assert len(again) == 6 and keys(again) == keys(rows)
+
+
+def test_no_character_breaks_the_files(lab, monkeypatch):
+    """Python's splitlines() also splits at some of these, and Windows' own encoding lacks others."""
+    strange = "a\u2028b\x85c\x0cd 🙂 字"
+    lab.tasks.write_text(json.dumps({"id": "t", "request": {"messages": [{"role": "user", "content": strange}]}}, ensure_ascii=False) + "\n", encoding="utf-8")
+    answers = {"gpt-4o": strange, "gpt-6-": "half an emoji: \ud83d"}
+    lab.api.answer = lambda body: {"content": answers[body["model"][:6]]}
+    code, rows = lab.run("gpt-4o", "luna")
+    assert code == 0 and {row["response"]["choices"][0]["message"]["content"] for row in rows} == set(answers.values())
+    assert rows[0]["sent"]["messages"][0]["content"] == strange
+    assert lab.file.read_bytes().isascii()
+
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(saved := io.BytesIO(), encoding="cp1252"))
+    compare.main(["--tasks", str(lab.tasks)])
+    sys.stdout.flush()
+    report = saved.getvalue().decode("utf-8")
+    assert "🙂 字" in report and "half an emoji: ?" in report
+    for script in LAB.glob("*.py"):
+        assert re.findall(r"(?:read_text|open)\((?![^\n]*encoding=).*", script.read_text(encoding="utf-8")) == []
 
 
 def test_a_rejected_request_is_a_result(lab):
