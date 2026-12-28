@@ -1,0 +1,4 @@
+# Your own prompts and their answers stay on your computer. Git only sees the handbook's own files
+*.jsonl
+!/tasks.jsonl
+!/recordings/tasks.jsonl

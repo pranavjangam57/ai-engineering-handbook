@@ -18,23 +18,22 @@
 
 ## The Model Landscape
 
-The model landscape splits cleanly into three tiers. Pick your tier before picking a model.
+Every provider sells three tiers. Pick your tier before picking a model.
 
-```
+```text
 TIER 1 — FRONTIER (Best quality, highest cost)
-  Claude Opus 4.6 · GPT-4o · Gemini 1.5 Pro · Llama 3.1 405B
   Use when: reasoning, complex code, research, multi-step analysis
 
-TIER 2 — BALANCED (Great quality, reasonable cost)
-  Claude Sonnet 4.6 · GPT-4o Mini · Gemini 1.5 Flash · Llama 3.1 70B
-  Use when: most production tasks — the sweet spot for 80% of use cases
+TIER 2 — BALANCED
+  Use when: most production tasks
 
-TIER 3 — FAST/CHEAP (Good quality, minimal cost)
-  Claude Haiku 4.5 · GPT-4o Mini · Gemini Flash 8B · Llama 3.1 8B
+TIER 3 — FAST/CHEAP
   Use when: classification, routing, simple extraction, high-volume tasks
 ```
 
-> 💡 **The most impactful cost optimization:** Route Tier 1 tasks to Tier 3 models wherever possible. This alone can cut your LLM bill by 60–80%.
+Models change every few months and tiers don't. So this guide gives advice by tier, and names models only in [one table](#head-to-head-comparison).
+
+> 💡 **The most impactful cost optimization:** Route simple tasks to Tier 3. At the prices below, moving 70% of your requests from Claude Opus 5.6 to Claude Haiku 5.5 cuts the bill by 68%.
 
 ---
 
@@ -42,29 +41,28 @@ TIER 3 — FAST/CHEAP (Good quality, minimal cost)
 
 Run through this before choosing a model:
 
-```
+```text
 What does this task require?
 │
 ├── Complex reasoning / multi-step analysis?
-│   └── Tier 1 (Opus / GPT-4o / Gemini Pro)
+│   └── Tier 1
 │
 ├── Code generation or debugging?
-│   ├── Simple functions → Tier 2 (Sonnet / GPT-4o Mini)
-│   └── Complex systems → Tier 1 (Opus / GPT-4o)
+│   ├── Simple functions → Tier 2
+│   └── Complex systems → Tier 1
 │
 ├── RAG / document Q&A?
-│   └── Tier 2 (Sonnet / GPT-4o Mini) — retrieval does the heavy lifting
+│   └── Tier 2 — retrieval does the heavy lifting
 │
 ├── Classification / routing / extraction?
-│   └── Tier 3 (Haiku / Flash) — overkill to use Tier 1 here
+│   └── Tier 3 — overkill to use Tier 1 here
 │
 ├── Long document summarization (>100k tokens)?
-│   ├── Claude (200k context window) → Opus or Sonnet
-│   └── Gemini (1M context window) → Gemini 1.5 Pro
+│   └── Tier 2 — but check the price for long prompts: some models charge more
 │
 ├── Image / multimodal tasks?
-│   ├── Complex image analysis → GPT-4o or Claude Opus
-│   └── Simple OCR / captioning → GPT-4o Mini or Haiku
+│   ├── Complex image analysis → Tier 1
+│   └── Simple OCR / captioning → Tier 3
 │
 └── Real-time / sub-second latency required?
     └── Tier 3 or self-hosted OSS model
@@ -76,26 +74,42 @@ What does this task require?
 
 ### Proprietary Models
 
-| Model | Context | Strengths | Weaknesses | Cost (per 1M tokens) |
-|---|---|---|---|---|
-| **Claude Opus 4.6** | 200k | Best reasoning, safety, long-context | Slower, most expensive | ~$15 input / $75 output |
-| **Claude Sonnet 4.6** | 200k | Best quality/cost balance, fast | Not as strong as Opus on hard reasoning | ~$3 input / $15 output |
-| **Claude Haiku 4.5** | 200k | Fastest Claude, very cheap | Weaker on complex tasks | ~$0.25 input / $1.25 output |
-| **GPT-4o** | 128k | Multimodal, strong coding, fast | Shorter context than Claude | ~$5 input / $15 output |
-| **GPT-4o Mini** | 128k | Very cheap, fast, good for simple tasks | Weaker reasoning | ~$0.15 input / $0.60 output |
-| **Gemini 1.5 Pro** | 1M | Longest context window available | Inconsistent on nuanced tasks | ~$3.5 input / $10.5 output |
-| **Gemini 1.5 Flash** | 1M | Fast, cheap, huge context | Quality below Sonnet/GPT-4o | ~$0.075 input / $0.30 output |
+Prices are per 1M tokens, checked on December 25, 2026. All of these read prompts of up to about 1M tokens.
+
+| Tier | Model | API name | Input | Output | Longer prompts |
+|---|---|---|---|---|---|
+| 1 | Claude Opus 5.6 | `claude-opus-5-6` | $4.00 | $20.00 | Same price |
+| 1 | GPT-6.3 Astra | `gpt-6.3-astra` | $8.00 | $40.00 | Over 272K tokens: $16 / $60 |
+| 1 | Gemini 4 Carbon | `gemini-4-carbon` | $4.00 | $20.00 | Same price |
+| 2 | Claude Sonnet 5.6 | `claude-sonnet-5-6` | $2.00 | $10.00 | Same price |
+| 2 | GPT-6.2 Sol | `gpt-6.2-sol` | $2.00 | $10.00 | Over 272K tokens: $4 / $15 |
+| 2 | Gemini 3.8 Flash | `gemini-3.8-flash` | $1.50 | $7.50 | Same price. Half price until December 31, 2026 |
+| 3 | Claude Haiku 5.5 | `claude-haiku-5-5` | $0.10 | $0.50 | Over 100K tokens: $0.50 / $2.50 |
+| 3 | GPT-6 Luna | `gpt-6-luna` | $0.10 | $0.50 | Over 272K tokens: $0.20 / $0.75 |
+| 3 | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | $0.30 | $2.50 | Same price |
+
+Official pages: [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) · [OpenAI](https://developers.openai.com/api/docs/pricing) · [Google](https://ai.google.dev/gemini-api/docs/pricing). The same data as a file: [models.json](models.json).
+
+> ⚠️ **GPT-4o and GPT-4o mini shut down on January 14, 2027.** After that, API calls to them fail. [OpenAI's replacement](https://developers.openai.com/api/docs/deprecations) for both is GPT-6 Luna, which is not a drop-in change. Save GPT-4o's answers to your own prompts while you still can: [here is a script for it](../../migration-lab).
+
+This table doesn't rank quality, because a ranking on someone else's tasks says little about yours. Shortlist with the leaderboards under [Further Reading](#further-reading), then [run your own evals](../evals/framework-design.md).
 
 ### Open-Source Models (Self-Hosted)
 
-| Model | Context | Strengths | VRAM Required | Best For |
-|---|---|---|---|---|
-| **Llama 3.1 405B** | 128k | Near-frontier quality, private | 8×A100 (80GB) | Maximum quality, full privacy |
-| **Llama 3.1 70B** | 128k | Strong across tasks, practical | 2×A100 (80GB) | Best OSS for most use cases |
-| **Llama 3.1 8B** | 128k | Fast, runs on single GPU | 1×A100 (40GB) | Classification, routing, speed |
-| **Mistral 7B** | 32k | Very efficient, Apache license | 1×A10 (24GB) | Resource-constrained deployments |
-| **Qwen 2.5 72B** | 128k | Strong coding and multilingual | 2×A100 (80GB) | Code + Asian language tasks |
-| **Phi-3 Mini** | 128k | Tiny but capable | Consumer GPU (8GB) | Edge deployment |
+New open models appear every month, so check these three things on the model card:
+
+1. **GPU memory.** Parameters × bytes per parameter, plus about 20% for the cache and runtime:
+
+   | Parameters | 16-bit (2 bytes) | 8-bit (1 byte) | 4-bit (0.5 bytes) |
+   |---|---|---|---|
+   | 8B | 19 GB | 10 GB | 5 GB |
+   | 30B | 72 GB | 36 GB | 18 GB |
+   | 70B | 168 GB | 84 GB | 42 GB |
+   | 400B | 960 GB | 480 GB | 240 GB |
+
+   Mixture-of-experts models run only some of their parameters at a time, which makes them faster. They still need memory for all of them. Long prompts and many users at once need more than 20%.
+2. **License.** Apache 2.0 and MIT allow commercial use. Some model licenses limit it by company size, or forbid selling the model as a service.
+3. **Quality after compression.** Benchmarks usually describe the 16-bit version. Run your evals on the version you will deploy.
 
 ---
 
@@ -103,21 +117,23 @@ What does this task require?
 
 Map your tasks to the right model tier:
 
-| Task | Recommended Model | Why |
+| Task | Tier | Why |
 |---|---|---|
-| Customer support classification | Haiku / GPT-4o Mini | Simple intent detection — Tier 1 is overkill |
-| RAG answer generation | Sonnet / GPT-4o Mini | Retrieval quality > model quality here |
-| Complex code review | Opus / GPT-4o | Needs deep reasoning about code architecture |
-| SQL generation (simple) | Sonnet / GPT-4o Mini | Well-structured, predictable output |
-| SQL generation (complex joins) | Opus / GPT-4o | Requires schema reasoning |
-| Document summarization | Sonnet | Fast, cheap, excellent at this |
-| Legal/contract analysis | Opus | High stakes — worth the cost |
-| Sentiment analysis | Haiku / Flash | Three-class classification — use cheapest |
-| Creative writing | Opus / GPT-4o | Nuance and tone matter |
-| Data extraction (structured) | Haiku + tool use | Fast and cheap with good schemas |
-| Multi-step research | Opus | Complex reasoning across many steps |
-| Translation | Sonnet / GPT-4o Mini | Both excellent, Sonnet cheaper |
-| Embeddings | text-embedding-3-small / BGE | Use a dedicated embedding model — not a chat model |
+| Customer support classification | 3 | Simple intent detection — Tier 1 is overkill |
+| RAG answer generation | 2 | Retrieval quality > model quality here |
+| Complex code review | 1 | Needs deep reasoning about code architecture |
+| SQL generation (simple) | 3 | Well-structured, predictable output |
+| SQL generation (complex joins) | 1 | Requires schema reasoning |
+| Document summarization | 2 | Move to Tier 3 if your evals allow it |
+| Legal/contract analysis | 1 | High stakes — worth the cost |
+| Sentiment analysis | 3 | Three-class classification — use cheapest |
+| Creative writing | 1 | Nuance and tone matter |
+| Data extraction (structured) | 3 | Fast and cheap with [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) |
+| Multi-step research | 1 | Complex reasoning across many steps |
+| Translation | 2 | Test each language pair: quality differs a lot between them |
+| Embeddings | — | Use a dedicated embedding model — not a chat model |
+
+These are starting points. Start one tier up, build evals, then move down as far as they allow.
 
 ---
 
@@ -132,25 +148,26 @@ def estimate_monthly_cost(
     avg_output_tokens: int,
     model: str
 ) -> dict:
-    """
-    Calculate estimated monthly LLM cost.
-    Prices per 1M tokens (approximate, check provider for current pricing).
-    """
+    """Estimated monthly LLM cost, at the prices of December 25, 2026."""
     PRICING = {
-        # (input_per_1m, output_per_1m) in USD
-        "claude-opus-4-6":     (15.00, 75.00),
-        "claude-sonnet-4-6":   (3.00,  15.00),
-        "claude-haiku-4-5":    (0.25,  1.25),
-        "gpt-4o":              (5.00,  15.00),
-        "gpt-4o-mini":         (0.15,  0.60),
-        "gemini-1.5-pro":      (3.50,  10.50),
-        "gemini-1.5-flash":    (0.075, 0.30),
+        # USD per 1M input tokens, per 1M output tokens, and the longest prompt at this price
+        "claude-opus-5-6":       (4.00, 20.00, 1_000_000),
+        "gpt-6.3-astra":         (8.00, 40.00, 272_000),
+        "gemini-4-carbon":       (4.00, 20.00, 1_000_000),
+        "claude-sonnet-5-6":     (2.00, 10.00, 1_000_000),
+        "gpt-6.2-sol":           (2.00, 10.00, 272_000),
+        "gemini-3.8-flash":      (1.50, 7.50,  1_000_000),
+        "claude-haiku-5-5":      (0.10, 0.50,  100_000),
+        "gpt-6-luna":            (0.10, 0.50,  272_000),
+        "gemini-3.5-flash-lite": (0.30, 2.50,  1_000_000),
     }
     
     if model not in PRICING:
         raise ValueError(f"Unknown model: {model}")
     
-    input_price, output_price = PRICING[model]
+    input_price, output_price, max_prompt = PRICING[model]
+    if avg_input_tokens > max_prompt:
+        raise ValueError(f"{model} costs more for prompts over {max_prompt:,} tokens")
     monthly_requests = requests_per_day * 30
     
     monthly_input_cost = (monthly_requests * avg_input_tokens / 1_000_000) * input_price
@@ -160,25 +177,27 @@ def estimate_monthly_cost(
     return {
         "model": model,
         "monthly_requests": f"{monthly_requests:,}",
-        "monthly_input_cost": f"${monthly_input_cost:.2f}",
-        "monthly_output_cost": f"${monthly_output_cost:.2f}",
-        "total_monthly_cost": f"${total:.2f}",
-        "cost_per_request": f"${(total / monthly_requests):.4f}"
+        "monthly_input_cost": f"${monthly_input_cost:,.2f}",
+        "monthly_output_cost": f"${monthly_output_cost:,.2f}",
+        "total_monthly_cost": f"${total:,.2f}",
+        "cost_per_request": f"${(total / monthly_requests):.5f}"
     }
 
 # Example: 10,000 requests/day, 500 input tokens, 300 output tokens
-for model in ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "gpt-4o-mini"]:
+for model in ["claude-opus-5-6", "claude-sonnet-5-6", "gemini-3.5-flash-lite", "claude-haiku-5-5"]:
     result = estimate_monthly_cost(10_000, 500, 300, model)
     print(f"{result['model']}: {result['total_monthly_cost']}/month")
 
 # Output:
-# claude-opus-4-6:   $9,000.00/month
-# claude-sonnet-4-6: $1,800.00/month
-# claude-haiku-4-5:  $150.00/month
-# gpt-4o-mini:       $108.00/month
+# claude-opus-5-6: $2,400.00/month
+# claude-sonnet-5-6: $1,200.00/month
+# gemini-3.5-flash-lite: $270.00/month
+# claude-haiku-5-5: $60.00/month
 ```
 
-> ⚠️ **This is why model routing matters.** The same workload costs $9,000/month on Opus vs $150/month on Haiku. If Haiku handles 70% of your tasks acceptably, route them there.
+> ⚠️ **This is why model routing matters.** The same workload costs $2,400/month on Opus and $60/month on Haiku. If Haiku handles 70% of your tasks acceptably, route them there.
+
+> ⚠️ **Count the thinking tokens.** Most current models think before they answer, and you pay for that as output even though you don't see it. Take `avg_output_tokens` from the `usage` field of real responses, not from the length of the answers.
 
 ---
 
@@ -192,26 +211,29 @@ for model in ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "gpt-4
 | **Cost at scale** | Linear with usage | Fixed infra cost, near-zero per-token |
 | **Model quality** | Best available | Slightly behind frontier |
 | **Latency** | Variable (network) | Predictable (local) |
-| **Break-even point** | < $10k/month | > $10k/month |
 
 ### Break-even calculation
 
-```
-GPU cost (A100 80GB): ~$2.50/hour on Lambda Labs
-Monthly GPU cost: $2.50 × 24 × 30 = $1,800/month
+```python
+def self_hosting_cost(gpu_hourly: float, gpus: int, engineer_hours: float, engineer_hourly: float) -> float:
+    """Monthly cost of GPUs that run all day, plus the people who keep them running."""
+    return gpu_hourly * gpus * 24 * 30 + engineer_hours * engineer_hourly
 
-If your API bill > $1,800/month → self-hosting is worth evaluating
-If your API bill < $1,800/month → stick with APIs
+# Example numbers, not quotes: 2 GPUs (one can fail), 20 hours of work a month
+print(f"${self_hosting_cost(gpu_hourly=2.50, gpus=2, engineer_hours=20, engineer_hourly=100):,.0f}/month")
+# Output:
+# $5,600/month
 ```
 
-> 💡 Most teams hit the self-hosting break-even point between $5k–$15k/month in API costs, once you factor in engineering time to maintain the infrastructure.
+Compare that with the API bill for the **same quality**: an open model that you run on two GPUs competes with Tier 3, not with Tier 1. At $0.10 / $0.50 per 1M tokens, $5,600 pays for 28 million requests of the size above, or 11 every second, day and night. Below that volume, an API is cheaper.
+
+> 💡 At today's Tier 3 prices, cost is rarely the reason to self-host. Better reasons: data that can't leave your servers, a model you fine-tuned yourself, or a version that nobody can shut down.
 
 ---
 
 ## Further Reading
 
-- [LMSYS Chatbot Arena Leaderboard](https://chat.lmsys.org) — Human-rated model comparisons, updated continuously
+- [LMArena Leaderboard](https://lmarena.ai/leaderboard) — Human-rated model comparisons, updated continuously
 - [Artificial Analysis](https://artificialanalysis.ai) — Independent benchmarks for quality, speed, and cost
-- [OpenLLM Leaderboard (HuggingFace)](https://huggingface.co/spaces/HuggingFaceH4/open_llm_leaderboard) — OSS model benchmarks
-- [Anthropic Model Documentation](https://docs.anthropic.com/en/docs/about-claude/models) — Official Claude model specs and pricing
+- [Anthropic Model Documentation](https://platform.claude.com/docs/en/about-claude/models/overview) — Official Claude model specs and pricing
 - [Together AI Pricing](https://www.together.ai/pricing) — Affordable OSS model hosting for self-hosting evaluation

@@ -1,0 +1,97 @@
+name: RAG starter kit
+
+on:
+  push:
+    paths: ["starter-kits/rag-production/**", "docs/**", ".github/workflows/rag-kit.yml"]
+  pull_request:
+    paths: ["starter-kits/rag-production/**", "docs/**", ".github/workflows/rag-kit.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: starter-kits/rag-production
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  # Builds the image with the real models, starts the stack, runs the README's commands
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:tests/docker-compose.e2e.yml
+    steps:
+      - uses: actions/checkout@v5
+      - name: Follow step 1 of the README, with a fake key
+        run: |
+          cp .env.example .env
+          sed -i 's/^ANTHROPIC_API_KEY=$/ANTHROPIC_API_KEY=not-a-real-key/' .env
+      - name: Put documents where the README says
+        run: cp -r ../../docs my-docs && cp tests/questions.jsonl .
+      - run: docker compose up --build --wait --wait-timeout 300
+      - run: python3 tests/e2e.py
+      - name: Does the search find the right text in them? With the README's command
+        run: eval "$(grep -A1 '^docker compose run' README.md) --at-least 85"
+      - name: Memory, image size and scores below the threshold
+        if: success() || failure()
+        run: |
+          docker stats --no-stream
+          docker image ls
+          docker compose logs api | grep "Not answered"
+      - if: failure()
+        run: docker compose logs
+
+  # The measurements in the RAG guide. They take 10 minutes, so they only run if you start them in the
+  # Actions tab, or write [measure] into the commit message
+  public-questions:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        questions: [squad 0, squad 1, squad 2, scifact 0, scifact 1, scifact 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python tests/public_questions.py ${{ matrix.questions }} /tmp/public
+      - run: python evaluate.py /tmp/public/docs /tmp/public/questions.jsonl
+
+  # Other models, on this handbook's guides
+  compare-models:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        setting:
+          - RERANKER_MODEL=Xenova/ms-marco-MiniLM-L-12-v2
+          - RERANKER_MODEL=jinaai/jina-reranker-v1-tiny-en
+          - RERANKER_MODEL=jinaai/jina-reranker-v1-turbo-en
+          - RERANKER_MODEL=BAAI/bge-reranker-base
+          - RERANKER_MODEL=BAAI/bge-reranker-v2-m3-int8
+          - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+          - EMBEDDING_MODEL=BAAI/bge-base-en-v1.5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: env ${{ matrix.setting }} python evaluate.py ../../docs tests/questions.jsonl

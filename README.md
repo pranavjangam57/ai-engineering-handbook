@@ -4,7 +4,8 @@
 <img src="https://img.shields.io/github/forks/pranavjangam57/ai-engineering-handbook?style=for-the-badge&logo=github&color=4A90D9" alt="Forks"/>
 <img src="https://img.shields.io/github/contributors/pranavjangam57/ai-engineering-handbook?style=for-the-badge&color=2ECC71" alt="Contributors"/>
 <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge" alt="PRs Welcome"/>
-<img src="https://img.shields.io/badge/last%20updated-2026-blue?style=for-the-badge" alt="Last Updated"/>
+<img src="https://img.shields.io/github/last-commit/pranavjangam57/ai-engineering-handbook?style=for-the-badge" alt="Last commit"/>
+<a href="https://github.com/pranavjangam57/ai-engineering-handbook/actions/workflows/guides.yml"><img src="https://img.shields.io/github/actions/workflow/status/pranavjangam57/ai-engineering-handbook/guides.yml?style=for-the-badge&label=code%20in%20guides" alt="Tests of the code in the guides"/></a>
 
 <br/><br/>
 
@@ -14,7 +15,7 @@
 
 **Not theory. Not tutorials. Engineering.**
 
-*Curated guides · Production patterns · Real code · Battle-tested architecture*
+*Five guides · One starter kit · [Tests](tests) that run the code in them*
 
 <br/>
 
@@ -39,7 +40,8 @@ This handbook covers the gap between **"it works on my laptop"** and **"it works
 |---|---|
 | Build my first production RAG system | [📂 RAG Engineering](#-rag--retrieval-systems) |
 | Design a reliable AI agent | [📂 Agent Architecture](#-agent-engineering) |
-| Stop my LLM from costing a fortune | [📂 Cost & Performance](#-cost--performance) |
+| Stop my LLM from costing a fortune | [💰 Cost calculator](docs/core-llm/model-comparison.md#cost-calculator) |
+| Leave GPT-4o before it shuts down on January 14, 2027 | [🧪 Migration Lab](migration-lab) |
 | Evaluate my model properly | [📂 Evals & Observability](#-evals--observability) |
 | Secure my AI application | [📂 AI Security](#-ai-security) |
 | Clone a working production app | [📂 Starter Kits](#-starter-kits--templates) |
@@ -53,9 +55,7 @@ This handbook covers the gap between **"it works on my laptop"** and **"it works
 - [🤖 Agent Engineering](#-agent-engineering)
 - [📊 Evals & Observability](#-evals--observability)
 - [🔒 AI Security](#-ai-security)
-- [💰 Cost & Performance](#-cost--performance)
-- [🏗️ Infrastructure & Deployment](#️-infrastructure--deployment)
-- [🎯 Fine-Tuning & Alignment](#-fine-tuning--alignment)
+- [🧪 Migration Lab](#-migration-lab)
 - [🚀 Starter Kits & Templates](#-starter-kits--templates)
 - [📚 Curated Resources](#-curated-resources)
 - [🤝 Contributing](#-contributing)
@@ -69,14 +69,9 @@ This handbook covers the gap between **"it works on my laptop"** and **"it works
 
 | Guide | Description | Difficulty |
 |---|---|---|
-| [Model Comparison Matrix 2026](docs/core-llm/model-comparison.md) | GPT-4o vs Claude vs Gemini vs OSS — real benchmarks | 🟢 Beginner |
-| Intelligent Model Routing | Route by task type to cut costs 60%+ | 🟡 Intermediate · 🚧 Coming Soon |
-| Prompt Architecture Patterns | System prompts, few-shot design, chain-of-thought | 🟡 Intermediate · 🚧 Coming Soon |
-| Structured Output Reliability | JSON mode, tool use, schema enforcement | 🟡 Intermediate · 🚧 Coming Soon |
-| Context Window Management | Chunking, summarization, long-context strategies | 🔴 Advanced · 🚧 Coming Soon |
-| LLM API Error Handling | Rate limits, timeouts, fallbacks, retries | 🟢 Beginner · 🚧 Coming Soon |
+| [Model Comparison 2026](docs/core-llm/model-comparison.md) | Which tier for which task, current prices, cost calculator, self-hosting math | 🟢 Beginner |
 
-> 📬 Want to write one of these? [Claim a topic](https://github.com/pranavjangam57/ai-engineering-handbook/issues/new?template=new_topic.md)
+> 📬 Missing a topic? See the [wanted guides](CONTRIBUTING.md#-wanted-guides), and write one.
 
 ---
 
@@ -86,22 +81,20 @@ This handbook covers the gap between **"it works on my laptop"** and **"it works
 
 ### Should you use RAG?
 
-```
+The first line that fits decides:
+
+```text
+├── Need a certain style or format?    → NO:  Examples in the prompt, then fine-tuning
+├── Real-time data required?           → NO:  Call the live API as a tool
+├── Small enough to send every time?   → NO:  Put all of it in the prompt
 ├── Data changes frequently?           → YES: RAG is right
-├── Knowledge base > 128k tokens?      → YES: RAG is right
 ├── Need source citations?             → YES: RAG is right
-├── Static, small, well-defined data?  → MAYBE: Consider fine-tuning
-└── Real-time data required?           → YES: RAG + streaming ingestion
+└── Too big to send every time?        → YES: RAG is right
 ```
 
 | Guide | Description | Difficulty |
 |---|---|---|
 | [RAG System Design](docs/rag/system-design.md) | End-to-end architecture for production RAG | 🟡 Intermediate |
-| Chunking Strategies | Fixed, semantic, hierarchical — tradeoffs | 🟡 Intermediate · 🚧 Coming Soon |
-| Embedding Model Selection | OpenAI vs Cohere vs BGE vs local models | 🟡 Intermediate · 🚧 Coming Soon |
-| Vector Database Comparison | Pinecone vs Weaviate vs Qdrant vs pgvector | 🟡 Intermediate · 🚧 Coming Soon |
-| Hybrid Search | BM25 + dense vectors, re-ranking, fusion | 🔴 Advanced · 🚧 Coming Soon |
-| Advanced RAG Patterns | HyDE, FLARE, Self-RAG, Corrective RAG | 🔴 Advanced · 🚧 Coming Soon |
 
 ### 🔥 Run a production RAG app in 10 minutes
 
@@ -111,19 +104,19 @@ Full working kit in [`starter-kits/rag-production/`](starter-kits/rag-production
 git clone https://github.com/pranavjangam57/ai-engineering-handbook.git
 cd ai-engineering-handbook/starter-kits/rag-production
 cp .env.example .env        # paste your ANTHROPIC_API_KEY
-docker-compose up --build   # starts the API on :8000 + Qdrant on :6333
+docker compose up --build   # starts the API on :8000 + Qdrant on :6333
 ```
 
 ```bash
 # Ingest a document
 curl -X POST http://localhost:8000/ingest \
   -H "Content-Type: application/json" \
-  -d '{"text": "Your document text here", "source": "my-doc.txt"}'
+  -d '{"text": "Customers can return any product within 30 days of delivery.", "source": "refund-policy.md"}'
 
 # Ask a question — get a cited answer
 curl -X POST http://localhost:8000/query \
   -H "Content-Type: application/json" \
-  -d '{"question": "What does the document say about X?"}'
+  -d '{"question": "How long do customers have to return a product?"}'
 ```
 
 ---
@@ -132,7 +125,7 @@ curl -X POST http://localhost:8000/query \
 
 > **TL;DR:** An agent is an LLM in a loop with tools. The hard part is making the loop reliable.
 
-```
+```text
 ┌──────────────────────────────────────┐
 │         PLANNING LAYER               │  ← ReAct / CoT / ToT
 └──────────────┬───────────────────────┘
@@ -153,10 +146,6 @@ curl -X POST http://localhost:8000/query \
 | Guide | Description | Difficulty |
 |---|---|---|
 | [Agent Architecture Patterns](docs/agents/architecture.md) | ReAct, Plan-and-Execute, Multi-agent, Reflexion | 🟡 Intermediate |
-| Tool Design for Agents | Schemas, error handling, safe execution | 🟡 Intermediate · 🚧 Coming Soon |
-| Agent Memory Systems | In-context vs vector vs episodic memory | 🔴 Advanced · 🚧 Coming Soon |
-| Multi-Agent Orchestration | Supervisor patterns, agent communication | 🔴 Advanced · 🚧 Coming Soon |
-| Human-in-the-Loop Design | When to pause, how to escalate | 🟡 Intermediate · 🚧 Coming Soon |
 
 ---
 
@@ -164,7 +153,7 @@ curl -X POST http://localhost:8000/query \
 
 > **TL;DR:** If you can't measure it, you can't ship it. Evals are the unit tests of AI engineering.
 
-```
+```text
               ┌──────────┐
               │  A/B in  │  ← Production traffic
               │   prod   │
@@ -183,9 +172,6 @@ curl -X POST http://localhost:8000/query \
 | Guide | Description | Difficulty |
 |---|---|---|
 | [Eval Framework Design](docs/evals/framework-design.md) | Golden datasets, metrics, LLM-as-judge pipeline | 🟡 Intermediate |
-| RAG-Specific Evals | Faithfulness, relevance, context recall | 🔴 Advanced · 🚧 Coming Soon |
-| Observability Stack | Langfuse, Helicone, Arize, custom logging | 🟡 Intermediate · 🚧 Coming Soon |
-| Regression Testing for LLMs | Catching prompt regressions on deploy | 🔴 Advanced · 🚧 Coming Soon |
 
 ---
 
@@ -193,53 +179,28 @@ curl -X POST http://localhost:8000/query \
 
 > **TL;DR:** AI systems have an entirely new attack surface. Most teams don't know it exists.
 
-### OWASP Top 10 for LLM Applications
-
-| # | Vulnerability | Severity | Guide |
-|---|---|---|---|
-| 1 | Prompt Injection | 🔴 Critical | [Guide →](docs/security/prompt-injection.md) |
-| 2 | Insecure Output Handling | 🔴 Critical | 🚧 Coming Soon |
-| 3 | Training Data Poisoning | 🟠 High | 🚧 Coming Soon |
-| 4 | Model Denial of Service | 🟠 High | 🚧 Coming Soon |
-| 5 | Supply Chain Vulnerabilities | 🟠 High | 🚧 Coming Soon |
-| 6 | Sensitive Information Disclosure | 🟠 High | 🚧 Coming Soon |
-| 7 | Insecure Plugin Design | 🟡 Medium | 🚧 Coming Soon |
-| 8 | Excessive Agency | 🟡 Medium | 🚧 Coming Soon |
-| 9 | Overreliance | 🟡 Medium | 🚧 Coming Soon |
-| 10 | Model Theft | 🟡 Medium | 🚧 Coming Soon |
-
----
-
-## 💰 Cost & Performance
-
-> **TL;DR:** The best AI system is the one that doesn't bankrupt you.
-
-| Guide | Description | Potential Savings |
-|---|---|---|
-| Model Routing by Task | Use small models for simple tasks | 40–70% · 🚧 Coming Soon |
-| Prompt Caching | Cache system prompts, reduce input tokens | 20–50% · 🚧 Coming Soon |
-| Semantic Caching | Cache similar queries with vector lookup | 30–60% · 🚧 Coming Soon |
-| Batching Strategies | Async batch APIs for non-real-time workloads | 50% flat · 🚧 Coming Soon |
-
----
-
-## 🏗️ Infrastructure & Deployment
-
 | Guide | Description | Difficulty |
 |---|---|---|
-| LLM Gateway Architecture | Rate limiting, auth, routing, logging | 🔴 Advanced · 🚧 Coming Soon |
-| Self-Hosting OSS Models | vLLM, Ollama, TGI on GPU infra | 🔴 Advanced · 🚧 Coming Soon |
-| CI/CD for AI Systems | Eval gates, prompt versioning, rollbacks | 🟡 Intermediate · 🚧 Coming Soon |
+| [Prompt Injection](docs/security/prompt-injection.md) | Four real attacks, layered defenses, and a test suite that can fail | 🟡 Intermediate |
+
+### OWASP Top 10 for LLM Applications 2026
+
+What this handbook covers of [the official list](https://genai.owasp.org/top-10-for-llm-applications-2026/):
+
+| # | Risk | Where |
+|---|---|---|
+| 1 | Prompt Injection | [Full guide](docs/security/prompt-injection.md) |
+| 3 | Excessive Agency | [Least-privilege tools](docs/security/prompt-injection.md#defense-3-least-privilege-tool-design), [human confirmation](docs/agents/architecture.md#the-safety-layer) |
+| 6 | Unbounded Consumption | [Iteration limits and budget caps](docs/agents/architecture.md#the-safety-layer) |
+| 10 | Improper Output Handling | [Output validation](docs/security/prompt-injection.md#defense-4-output-validation) |
 
 ---
 
-## 🎯 Fine-Tuning & Alignment
+## 🧪 Migration Lab
 
-| Guide | Description | Difficulty |
-|---|---|---|
-| When NOT to Fine-Tune | The decision tree before you spend $10k | 🟢 Beginner · 🚧 Coming Soon |
-| LoRA & QLoRA Guide | Parameter-efficient fine-tuning in practice | 🔴 Advanced · 🚧 Coming Soon |
-| Dataset Curation | Building high-quality training sets | 🟡 Intermediate · 🚧 Coming Soon |
+> **TL;DR:** Models get shut down. What breaks when you move your prompts to the replacement?
+
+[**From GPT-4o to its replacement**](migration-lab): a script that records what GPT-4o does with your own prompts, before it shuts down on January 14, 2027, and compares the replacement with that record.
 
 ---
 
@@ -247,34 +208,33 @@ curl -X POST http://localhost:8000/query \
 
 > Clone → Configure → Deploy. No boilerplate. No setup hell.
 
-| Kit | Stack | Status | Deploy |
-|---|---|---|---|
-| [**Production RAG App**](starter-kits/rag-production/) | FastAPI + Qdrant + BGE + Claude | ✅ **Ready** | [![Deploy](https://img.shields.io/badge/deploy-railway-blueviolet)](https://railway.app) |
-| AI Chat with Memory | Next.js + Supabase + Claude | 🚧 Coming Soon | — |
-| Agent Backend API | FastAPI + Celery + Redis | 🚧 Coming Soon | — |
-| LLM Eval Pipeline | Python + Langfuse + RAGAS | 🚧 Coming Soon | — |
+| Kit | Stack | Status |
+|---|---|---|
+| [**Production RAG App**](starter-kits/rag-production/) | FastAPI + Qdrant + BGE + Claude | ✅ Built and tested on every change |
 
 ### What the RAG starter kit gives you
 
 A fully working REST API that you can point at your own documents:
 
-```
+```text
 starter-kits/rag-production/
 ├── main.py              ← FastAPI: /ingest, /ingest/batch, /query, /health
 ├── src/rag.py           ← Pipeline: embed → retrieve → rerank → generate
 ├── src/chunker.py       ← Token-based + markdown-aware chunking
 ├── src/models.py        ← Typed Pydantic request/response schemas
+├── evaluate.py          ← Does the search find the right text in your documents?
 ├── docker-compose.yml   ← One command: API + Qdrant vector DB
 ├── Dockerfile
-├── requirements.txt
-└── .env.example         ← Copy to .env, add your API key, done
+├── requirements.txt     ← Exact versions
+├── .env.example         ← Copy to .env, add your API key, done
+└── tests/               ← Unit tests, and one that runs the whole stack
 ```
 
 **Real use cases you can build on top of this today:**
 - Internal knowledge base Q&A
 - Document search with citations
 - Customer support bot grounded in your docs
-- Research assistant over a PDF library
+- Research assistant over papers, once you extract their text
 
 ---
 
@@ -326,13 +286,13 @@ starter-kits/rag-production/
 
 ## 🤝 Contributing
 
-This handbook grows through community contributions. Every guide written, every bug fixed, every resource added helps thousands of engineers.
+This handbook grows through community contributions. Every guide written, every bug fixed, every resource added helps the next engineer.
 
 **Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.**
 
 | How to contribute | What it takes |
 |---|---|
-| ✍️ [Write a 🚧 Coming Soon guide](https://github.com/pranavjangam57/ai-engineering-handbook/issues/new?template=new_topic.md) | 2–4 hours |
+| ✍️ [Write a wanted guide](CONTRIBUTING.md#-wanted-guides) | 2–4 hours |
 | 🐛 [Fix incorrect content](https://github.com/pranavjangam57/ai-engineering-handbook/issues/new?template=bug_report.md) | 15 minutes |
 | 🔗 [Add a curated resource](https://github.com/pranavjangam57/ai-engineering-handbook/issues/new?template=add_resource.md) | 5 minutes |
 | 💬 [Start a discussion](https://github.com/pranavjangam57/ai-engineering-handbook/discussions) | 2 minutes |
@@ -342,7 +302,7 @@ This handbook grows through community contributions. Every guide written, every 
 ## 🏆 Contributors
 
 <a href="https://github.com/pranavjangam57/ai-engineering-handbook/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=pranavjangam57/ai-engineering-handbook" />
+  <img src="https://contrib.rocks/image?repo=pranavjangam57/ai-engineering-handbook" alt="Contributors"/>
 </a>
 
 *Every contributor is listed here automatically.*
@@ -359,7 +319,7 @@ MIT — see [LICENSE](LICENSE). Share freely. Credit kindly. Build boldly.
 
 **If this saved you time, saved you money, or saved you from a 3am incident — ⭐ star this repo.**
 
-*It takes 2 seconds and helps thousands of engineers find it.*
+*It takes 2 seconds and helps other engineers find it.*
 
 [⭐ Star on GitHub](https://github.com/pranavjangam57/ai-engineering-handbook)
 

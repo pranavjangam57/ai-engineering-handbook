@@ -1,0 +1,8 @@
+# Your API key and your documents: never copy them into an image
+.env
+my-docs
+questions.jsonl
+.git
+__pycache__
+.venv
+tests

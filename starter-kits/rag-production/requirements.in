@@ -1,0 +1,9 @@
+# Direct dependencies. After editing, rebuild requirements.txt (all versions, indirect ones included):
+#   uv pip compile requirements.in --universal --python-version 3.11 --upgrade -o requirements.txt
+anthropic
+fastapi
+fastembed
+pydantic
+python-dotenv
+qdrant-client
+uvicorn[standard]
